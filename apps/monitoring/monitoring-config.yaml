@@ -1,7 +1,6 @@
 # Kustomize: monitoring/ (ServiceMonitors, ScrapeConfig NFS, PrometheusRule,
 # AlertmanagerConfig de Telegram y los 3 dashboards).
 # Depende de los CRDs de kube-prometheus-stack (wave -3).
-# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -14,7 +13,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    repoURL: https://github.com/AAGCAaron/pollos-gitops.git
     targetRevision: main
     path: monitoring
   destination:

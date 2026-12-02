@@ -3,9 +3,9 @@
 Repositorio que lee **Argo CD**. Aquí solo hay manifiestos: el código y los
 pipelines viven en `pollos-app` (**Tekton construye, Argo CD despliega**).
 
-> Hoy esta carpeta vive dentro del repo `Restaurante`. Para Argo CD debe ser la
-> **raíz** de un repo propio `pollos-gitops`: copiar el contenido de esta
-> carpeta y reemplazar `REEMPLAZAR_ORG` en `apps/`.
+> Código fuente, Tekton y documentación: repo
+> [`AAGCAaron/Restaurante`](https://github.com/AAGCAaron/Restaurante) (`Proyecto/pollos-app/`).
+> Este repo se separó de ahí conservando su historia.
 
 ## Estructura
 
@@ -81,9 +81,8 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
 
 | Marcador | Archivos | Valor |
 |---|---|---|
-| `REEMPLAZAR_ORG` | `apps/**/*.yaml` | Usuario u organización de GitHub del repo `pollos-gitops` |
 | `REEMPLAZAR_IP` | `tienda/ingress.yaml`, `tienda/svc-tienda/kustomization.yaml` (CORS), `tienda/frontend/kustomization.yaml`, `infra/ingress-plataforma/*` | IP del nodo con el Ingress controller |
-| `REEMPLAZAR_IP_NFS` | `apps/plataforma/nfs-provisioner.yaml` | IP de la VM NFS |
+| `REEMPLAZAR_IP_NFS` | `apps/plataforma/nfs-provisioner.yaml`, `monitoring/scrapeconfig-nfs.yaml` | IP del servidor NFS (la misma en ambos) |
 | `REEMPLAZAR_DOCKERHUB_USER` | `tienda/*/kustomization.yaml` | Usuario de Docker Hub |
 | `REEMPLAZAR_SHA` | `tienda/*/kustomization.yaml` | Lo escribe Tekton en el primer build |
 | `REEMPLAZAR_PUBLISHABLE_KEY` | `tienda/frontend/kustomization.yaml` | La imprime el Job `medusa-seed` |
@@ -135,7 +134,7 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
   (métricas `nginx_ingress_controller_*` de los dashboards). Si el clúster ya
   tenía un Ingress controller, hay que crearle un ServiceMonitor aparte.
 
-Documentación detallada del Rol B: [`pollos-app/docs/rol-b/`](../pollos-app/docs/rol-b/README.md).
+Documentación detallada del Rol B: [`pollos-app/docs/rol-b/`](https://github.com/AAGCAaron/Restaurante/tree/main/Proyecto/pollos-app/docs/rol-b).
 
 ## Pruebas de aceptación del Rol B
 

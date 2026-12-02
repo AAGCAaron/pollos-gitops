@@ -16,7 +16,6 @@
 #    2  svc-cocina, svc-lealtad, frontend, tienda-ingress
 #    3  loadtest-k6                                        (Rol C)
 #
-# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -27,7 +26,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    repoURL: https://github.com/AAGCAaron/pollos-gitops.git
     targetRevision: main
     path: apps
     directory:

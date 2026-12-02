@@ -1,5 +1,4 @@
 # PostgreSQL 16 (StatefulSet + PVC 5Gi en nfs-client). Wave -1.
-# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -12,7 +11,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    repoURL: https://github.com/AAGCAaron/pollos-gitops.git
     targetRevision: main
     path: tienda/postgres
   destination:

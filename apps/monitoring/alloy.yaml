@@ -1,5 +1,4 @@
 # Helm: alloy 1.16.0 (versión fijada, PROPUESTA §9). Values en monitoring/values/alloy.yaml
-# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -19,7 +18,7 @@ spec:
         releaseName: alloy
         valueFiles:
           - $values/monitoring/values/alloy.yaml
-    - repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    - repoURL: https://github.com/AAGCAaron/pollos-gitops.git
       targetRevision: main
       ref: values
   destination:

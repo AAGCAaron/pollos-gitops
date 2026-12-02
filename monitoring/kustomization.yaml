@@ -3,7 +3,6 @@
 #
 # Fuera de esta kustomization (a propósito):
 #   - values/          -> los leen las Applications Helm, no Kustomize.
-#   - base-referencia/ -> manifiestos de clase solo como referencia de lectura.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

@@ -25,7 +25,6 @@ Pods de tienda ──/metrics──────────► Prometheus ──
 | `prometheusrules/alertas-pollos.yaml` | Las 6 alertas obligatorias, más sus pruebas en `tests/` | App `monitoring-config` |
 | `alertmanagerconfig/telegram.yaml` | Ruta y receptor de Telegram | App `monitoring-config` |
 | `dashboards/*.json` | Infraestructura, Aplicación y Negocio (ConfigMaps con `grafana_dashboard: "1"`) | App `monitoring-config` |
-| `base-referencia/` | Manifiestos copiados de `monitoreo-Limpio`, **solo como referencia**. No se despliegan | — |
 
 Las Applications de Argo CD están en `apps/monitoring/`. El k6 vive en `tienda/jobs/k6/` (App `loadtest-k6`).
 
@@ -86,10 +85,8 @@ Estos SealedSecrets van en la wave `-2` junto con el resto de `sealed-secrets/` 
 
 | Placeholder | Archivo | Valor |
 |---|---|---|
-| `REEMPLAZAR_ORG` | `apps/monitoring/*.yaml` | Organización o usuario de GitHub del repo `pollos-gitops` |
 | `REEMPLAZAR_IP` | `values/kube-prometheus-stack.yaml` | IP del nodo Ingress (`grafana.pollos.<IP>.nip.io`) |
 | `REEMPLAZAR_IP_NFS` | `scrapeconfig-nfs.yaml` | IP de la VM NFS (puerto 9100 de node_exporter 1.8) |
-| `chatID: -1000000000000` | `alertmanagerconfig/telegram.yaml` | ID del grupo, que devuelve `https://api.telegram.org/bot<TOKEN>/getUpdates` |
 | `REEMPLAZAR_PUBLISHABLE_KEY` | `tienda/jobs/k6/kustomization.yaml` | La key que imprime el Job `medusa-seed` |
 
 ---

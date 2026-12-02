@@ -1,6 +1,5 @@
 # Tekton Pipelines v0.62.9 (LTS), Triggers v0.29.2 y Dashboard v0.49.0.
 # Las definiciones de CI (pollos-app/tekton/) son del Rol A.
-# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -13,7 +12,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    repoURL: https://github.com/AAGCAaron/pollos-gitops.git
     targetRevision: main
     path: infra/tekton
   destination:

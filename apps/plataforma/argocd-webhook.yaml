@@ -1,5 +1,5 @@
 # gosmee para el webhook de pollos-gitops -> Argo CD (canal 2 de smee.io).
-# PENDIENTE: REEMPLAZAR_ORG en repoURL y REEMPLAZAR_CANAL_ARGOCD en
+# PENDIENTE: REEMPLAZAR_CANAL_ARGOCD en
 # infra/argocd-webhook/kustomization.yaml.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -13,7 +13,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    repoURL: https://github.com/AAGCAaron/pollos-gitops.git
     targetRevision: main
     path: infra/argocd-webhook
   destination:

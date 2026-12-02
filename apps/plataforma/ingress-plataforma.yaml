@@ -1,6 +1,5 @@
 # Ingress de Argo CD (argocd.pollos.<IP>.nip.io) y Tekton Dashboard
 # (tekton.pollos.<IP>.nip.io). Grafana lo publica el Rol C.
-# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -13,7 +12,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    repoURL: https://github.com/AAGCAaron/pollos-gitops.git
     targetRevision: main
     path: infra/ingress-plataforma
   destination:
