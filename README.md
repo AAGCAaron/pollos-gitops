@@ -18,6 +18,7 @@ pipelines viven en `pollos-app` (**Tekton construye, Argo CD despliega**).
 | `infra/argocd/` | B | Instalación de Argo CD v2.14.21 con `timeout.reconciliation: 60s` |
 | `infra/argocd-webhook/` | B | gosmee v0.32.1: webhook de GitHub (pollos-gitops) → smee.io (canal 2) → Argo CD |
 | `infra/tekton/` | B | Instalación de Tekton Pipelines v0.62.9, Triggers v0.29.2 y Dashboard v0.49.0 (las definiciones de CI son del Rol A) |
+| `infra/cluster/` | B | Scripts de las VMs: IPs estáticas, discos, tercer nodo (clon), NFS en el master, limpieza de la clase y verificación |
 | `infra/nfs/` | B | Preparación de la VM NFS y node_exporter 1.8 (manual, por SSH) |
 | `infra/ingress-plataforma/` | B | Ingress de `argocd.` y `tekton.pollos.<IP>.nip.io` |
 | `infra/opcional/` | B | ingress-nginx 4.11.8, solo si el clúster no tiene Ingress controller |
@@ -29,7 +30,7 @@ pipelines viven en `pollos-app` (**Tekton construye, Argo CD despliega**).
 ## Arranque del clúster (una sola vez)
 
 ```bash
-# 0. Clúster: 3 nodos Ready (1 control plane + 2 workers de 8 GB)
+# 0. Clúster: 3 nodos Ready -> infra/cluster/README.md (termina con ./verificar.sh)
 kubectl get nodes -o wide
 
 # 1. VM NFS: export + node_exporter  -> infra/nfs/README.md
