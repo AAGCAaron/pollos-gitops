@@ -4,6 +4,11 @@ La VM NFS da almacenamiento a la StorageClass `nfs-client` (la instala Argo CD
 desde `apps/plataforma/nfs-provisioner.yaml`) y expone `node_exporter` 1.8 para
 la alerta `DiscoArriba80` (la scrapea el Rol C con `monitoring/scrapeconfig-nfs.yaml`).
 
+> **Si el NFS vive en el master** (plan actual en la PC de 16 GB): usa
+> [`infra/cluster/master-nfs.sh`](../cluster/README.md) y **no** instales el
+> node_exporter del §2 (choca en el puerto 9100 con el DaemonSet de
+> kube-prometheus-stack, que ya mide ese disco).
+
 Estos pasos se hacen **una vez, por SSH en la VM NFS**. No son parte de GitOps
 porque la VM no es un recurso de Kubernetes.
 

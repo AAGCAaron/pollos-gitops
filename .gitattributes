@@ -1,2 +1,5 @@
 # Scripts que corren en Linux (initdb de Postgres, kubeseal): siempre LF.
 *.sh text eol=lf
+
+# cluster.env se copia a las VMs y se lee con bash.
+infra/cluster/cluster.env* text eol=lf
