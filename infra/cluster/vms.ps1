@@ -42,7 +42,12 @@ $vbm = Find-VBoxManage
 
 function Invoke-VBox {
   param([string[]]$VBoxArgs)
-  $out = & $vbm @VBoxArgs 2>&1
+  # VBoxManage escribe el progreso (0%...100%) en stderr; con 'Stop', PowerShell
+  # 5.1 lo convierte en error. Se juzga sólo por el código de salida.
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { $out = & $vbm @VBoxArgs 2>&1 | ForEach-Object { "$_" } }
+  finally { $ErrorActionPreference = $prev }
   if ($LASTEXITCODE -ne 0) { throw "VBoxManage $($VBoxArgs -join ' ') fallo:`n$out" }
   return $out
 }
@@ -124,7 +129,21 @@ switch ($Accion) {
       $actual = Get-CapacidadMB $d.Ruta
       $meta = $DiscoGB * 1024
       if ($actual -ge $meta) { Write-Host "OK $vm : ya mide $([math]::Round($actual / 1024)) GB"; continue }
+      if ($d.Ruta -notmatch '\.vdi$') {
+        # Un .ova importado trae discos VMDK, y VirtualBox no agranda VMDK
+        # (dice 100% pero no cambia). Se convierte a VDI y se reconecta.
+        $vdi = [IO.Path]::ChangeExtension($d.Ruta, '.vdi')
+        if (Test-Path $vdi) {
+          throw "$vm : ya existe $vdi (de un intento interrumpido). Borralo con: VBoxManage closemedium disk `"$vdi`" --delete  y repite."
+        }
+        Write-Host "  $vm : convirtiendo $([IO.Path]::GetFileName($d.Ruta)) a VDI (tarda unos minutos)..."
+        Invoke-VBox @('clonemedium', 'disk', $d.Ruta, $vdi, '--format', 'VDI') | Out-Null
+        Invoke-VBox @('storageattach', $vm, '--storagectl', $d.Controlador, '--port', $d.Puerto, '--device', $d.Dispositivo, '--type', 'hdd', '--medium', $vdi) | Out-Null
+        Invoke-VBox @('closemedium', 'disk', $d.Ruta, '--delete') | Out-Null
+        $d.Ruta = $vdi
+      }
       Invoke-VBox @('modifymedium', 'disk', $d.Ruta, '--resize', "$meta") | Out-Null
+      if ((Get-CapacidadMB $d.Ruta) -lt $meta) { throw "$vm : VirtualBox no agrando $($d.Ruta)" }
       Write-Host "OK $vm : $([math]::Round($actual / 1024)) GB -> $DiscoGB GB (corre nodo-preparar.sh dentro de la VM)"
     }
   }

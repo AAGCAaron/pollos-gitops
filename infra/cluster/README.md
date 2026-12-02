@@ -76,7 +76,7 @@ Apaga (`poweroff`: primero el worker, al final el master) y exporta el `.ova`.
    ```powershell
    cd <ruta>\pollos-gitops\infra\cluster
    powershell -ExecutionPolicy Bypass -File .\vms.ps1 recursos   # -WorkerCPU 4 si tu CPU tiene 8+ hilos
-   powershell -ExecutionPolicy Bypass -File .\vms.ps1 discos -DiscoGB 40
+   powershell -ExecutionPolicy Bypass -File .\vms.ps1 discos -DiscoGB 40   # el .ova trae VMDK: los convierte a VDI (VirtualBox no agranda VMDK)
    powershell -ExecutionPolicy Bypass -File .\vms.ps1 clonar
    powershell -ExecutionPolicy Bypass -File .\vms.ps1 estado
    ```
