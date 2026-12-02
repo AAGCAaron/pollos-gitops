@@ -1,0 +1,67 @@
+# OPCIONAL — ingress-nginx 4.11.8 (controller 1.11.8).
+#
+# Solo si el clúster de clase NO tiene Ingress controller
+# ("kubectl get ingressclass" vacío). Para activarlo, mover este archivo a
+# apps/plataforma/ y hacer commit + push: Argo CD lo instala solo.
+#
+# Corre como DaemonSet con hostPort 80/443 para que http://<IP-del-nodo>
+# responda directo y funcione nip.io sin LoadBalancer.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ingress-nginx
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes.github.io/ingress-nginx
+    chart: ingress-nginx
+    targetRevision: 4.11.8
+    helm:
+      releaseName: ingress-nginx
+      valuesObject:
+        controller:
+          kind: DaemonSet
+          hostPort:
+            enabled: true
+          service:
+            type: ClusterIP
+          ingressClassResource:
+            name: nginx
+            default: true
+          # Métricas del controller: req/s y 5xx del frontend (dashboards del Rol C).
+          # kube-prometheus-stack (Rol C) acepta cualquier ServiceMonitor
+          # (serviceMonitorSelectorNilUsesHelmValues: false).
+          metrics:
+            enabled: true
+            serviceMonitor:
+              enabled: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ingress-nginx
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      # El CRD ServiceMonitor llega con kube-prometheus-stack (wave -3).
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

@@ -1,0 +1,62 @@
+# medusa-seed: hook Sync en la wave 2, después de que svc-tienda esté listo.
+# El seed es IDEMPOTENTE (si ya hay productos no hace nada), así que puede
+# correr en cada sync sin duplicar datos.
+#
+# La primera vez imprime la Publishable API Key en su log:
+#   kubectl logs -n tienda job/medusa-seed
+# y se copia una sola vez a MEDUSA_PUBLISHABLE_KEY (tienda/frontend/kustomization.yaml)
+# y a PUBLISHABLE_KEY (tienda/jobs/k6/kustomization.yaml, Rol C).
+#
+# Contrato con Rol A: la imagen debe poder ejecutar
+# "npx medusa exec ./src/scripts/seed.ts" desde su WORKDIR.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: medusa-seed
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "2"
+  labels:
+    app.kubernetes.io/name: medusa-seed
+    app.kubernetes.io/component: job
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: medusa-seed
+        app.kubernetes.io/component: job
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: medusa-seed
+          image: pollos-svc-tienda
+          imagePullPolicy: IfNotPresent
+          command: ["npx", "medusa", "exec", "./src/scripts/seed.ts"]
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: medusa-seed
+          envFrom:
+            - configMapRef:
+                name: svc-tienda-config
+            - secretRef:
+                name: svc-tienda-secretos
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

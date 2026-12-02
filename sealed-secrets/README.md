@@ -1,0 +1,66 @@
+# Sealed Secrets
+
+Único lugar del repo con secretos, y solo **cifrados** (`SealedSecret`).
+Solo el controller del clúster (`kube-system/sealed-secrets-controller`) puede
+descifrarlos. Prohibido subir `Secret` en texto plano, `.env` o tokens (AGENTS.md §2.4).
+
+Argo CD aplica todo este directorio (con subcarpetas) desde
+`apps/tienda/secretos.yaml` en la **wave -2**, antes que Postgres y los servicios.
+
+| Carpeta | Namespace | Responsable | Secrets |
+|---|---|---|---|
+| `tienda/` | `tienda` | Rol B | `postgres-credenciales`, `svc-tienda-secretos`, `svc-cocina-secretos`, `svc-lealtad-secretos` |
+| `monitoring/` | `monitoring` | Rol C | `telegram-bot`, `grafana-admin` (ver `monitoring/README.md`) |
+| `tekton-pipelines/` | `tekton-pipelines` | Rol A | `dockerhub-config`, `github-gitops-token`, `github-webhook-secret` |
+
+## Contenido de los secrets de `tienda`
+
+| Secret | Llaves | Lo usa |
+|---|---|---|
+| `postgres-credenciales` | `POSTGRES_PASSWORD`, `MEDUSA_DB_PASSWORD`, `COCINA_DB_PASSWORD`, `LEALTAD_DB_PASSWORD` | StatefulSet `postgres` (initdb crea los 3 usuarios) |
+| `svc-tienda-secretos` | `DATABASE_URL` (usuario `medusa`), `JWT_SECRET`, `COOKIE_SECRET` | `svc-tienda`, `svc-tienda-worker`, Jobs migrate/seed |
+| `svc-cocina-secretos` | `DATABASE_URL` (usuario `cocina`) | `svc-cocina` |
+| `svc-lealtad-secretos` | `DATABASE_URL` (usuario `lealtad`) | `svc-lealtad` |
+
+Las `DATABASE_URL` apuntan a `postgres.tienda:5432/pollos`. Cada servicio usa su
+esquema (`DATABASE_SCHEMA` en su ConfigMap; además el `search_path` de cada
+usuario ya apunta a su esquema).
+
+## Generarlos (una sola vez, con el clúster arriba)
+
+```bash
+./sealed-secrets/generar-secretos-tienda.sh
+git add sealed-secrets/tienda && git commit -m "feat(gitops): sealed secrets de tienda" && git push
+```
+
+El script genera contraseñas aleatorias, las cifra al vuelo y **no las guarda en
+ningún lado**. No lo vuelvas a correr si la base ya se inicializó: PostgreSQL
+solo fija las contraseñas en el primer arranque.
+
+## Secrets de Tekton (Rol A)
+
+```bash
+kubectl create secret generic dockerhub-config -n tekton-pipelines \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=$HOME/.docker/config.json --dry-run=client -o yaml \
+| kubeseal --format yaml > sealed-secrets/tekton-pipelines/dockerhub-config.yaml
+
+kubectl create secret generic github-gitops-token -n tekton-pipelines \
+  --from-literal=token='<PAT con escritura SOLO en pollos-gitops>' --dry-run=client -o yaml \
+| kubeseal --format yaml > sealed-secrets/tekton-pipelines/github-gitops-token.yaml
+
+kubectl create secret generic github-webhook-secret -n tekton-pipelines \
+  --from-literal=secretToken='<secreto del webhook>' --dry-run=client -o yaml \
+| kubeseal --format yaml > sealed-secrets/tekton-pipelines/github-webhook-secret.yaml
+```
+
+## Respaldo de la llave del controller
+
+Si se reinstala el clúster sin esta llave, ningún SealedSecret del repo se
+puede descifrar. Guardarla **fuera de Git** (por ejemplo, en el gestor de
+contraseñas del equipo):
+
+```bash
+# Fuera del repo, para no subirla por error
+kubectl get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > ~/sealed-secrets-key.backup.yaml
+```

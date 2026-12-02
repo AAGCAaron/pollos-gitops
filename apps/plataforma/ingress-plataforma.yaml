@@ -1,0 +1,34 @@
+# Ingress de Argo CD (argocd.pollos.<IP>.nip.io) y Tekton Dashboard
+# (tekton.pollos.<IP>.nip.io). Grafana lo publica el Rol C.
+# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ingress-plataforma
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    targetRevision: main
+    path: infra/ingress-plataforma
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+    # tekton-pipelines no existe hasta instalar Tekton: reintenta hasta entonces.
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

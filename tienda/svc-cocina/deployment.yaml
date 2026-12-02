@@ -1,0 +1,86 @@
+# svc-cocina (Fastify): comandas recibido -> preparando -> listo -> entregado.
+# 2 réplicas. Esquema "cocina" en PostgreSQL (crea sus tablas al arrancar).
+#
+# Contratos:
+#   - Rol C: etiqueta app.kubernetes.io/name: svc-cocina y puerto "http".
+#   - Rol A: escucha en $PORT (3000); /health sin BD, /health?ready=1 con BD.
+#   - Demo 3: CHAOS_ERROR_RATE se cambia SOLO por commit en kustomization.yaml.
+#     Nunca "kubectl scale --replicas=0": Argo CD lo revierte.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-cocina
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  labels:
+    app.kubernetes.io/name: svc-cocina
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: svc-cocina
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: svc-cocina
+        app.kubernetes.io/component: backend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: svc-cocina
+      containers:
+        - name: svc-cocina
+          image: pollos-svc-cocina
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: svc-cocina-config
+            - secretRef:
+                name: svc-cocina-secretos
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health?ready=1
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

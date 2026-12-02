@@ -1,0 +1,39 @@
+# svc-lealtad — lo sincroniza Argo CD: apps/tienda/svc-lealtad.yaml (wave 2)
+#
+# Tekton (update-gitops):
+#   kustomize edit set image pollos-svc-lealtad=docker.io/<dockerhub-user>/pollos-svc-lealtad:<SHA>
+#
+# Secret "svc-lealtad-secretos" (DATABASE_URL con el usuario lealtad):
+# SealedSecret en sealed-secrets/tienda/ (wave -2).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: tienda
+
+resources:
+  - service.yaml
+  - deployment.yaml
+
+configMapGenerator:
+  - name: svc-lealtad-config
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+    literals:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_SCHEMA=lealtad
+      # Plan B de la Demo 3: "true" deja a svc-lealtad en CrashLoopBackOff y
+      # dispara MicroservicioCaido y PodReiniciandose. Normal: "false".
+      - CRASH_ON_START=false
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring:4318
+      - OTEL_SERVICE_NAME=svc-lealtad
+
+images:
+  - name: pollos-svc-lealtad
+    newName: docker.io/REEMPLAZAR_DOCKERHUB_USER/pollos-svc-lealtad
+    newTag: REEMPLAZAR_SHA
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: pollos-hermanos

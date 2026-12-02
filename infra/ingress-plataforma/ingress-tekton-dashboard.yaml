@@ -1,0 +1,24 @@
+# Tekton Dashboard v0.49.0 (punto extra): http://tekton.pollos.<IP>.nip.io
+# El Service "tekton-dashboard" (puerto 9097) lo crea la instalación de Tekton
+# Dashboard en tekton-pipelines. Hasta que exista, el Ingress responde 503.
+# PENDIENTE: REEMPLAZAR_IP.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tekton-dashboard
+  namespace: tekton-pipelines
+  labels:
+    app.kubernetes.io/part-of: pollos-hermanos
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: tekton.pollos.REEMPLAZAR_IP.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tekton-dashboard
+                port:
+                  number: 9097

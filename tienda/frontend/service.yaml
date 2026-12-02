@@ -1,0 +1,20 @@
+# http://frontend.tienda:8000 (Ingress pollos.<IP>.nip.io y k6 del Rol C)
+# Contrato con Rol C: nombre "frontend", etiqueta app.kubernetes.io/name y
+# puerto "http" (ServiceMonitor en /api/metrics).
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/component: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: frontend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

@@ -1,0 +1,8 @@
+# argocd-server sin TLS propio: el Ingress (argocd.pollos.<IP>.nip.io) lo
+# publica por HTTP dentro del laboratorio.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+data:
+  server.insecure: "true"

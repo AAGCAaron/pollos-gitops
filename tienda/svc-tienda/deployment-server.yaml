@@ -1,0 +1,96 @@
+# svc-tienda (Medusa 2.23.1) en modo server: Store API, Admin y /metrics. 2 réplicas.
+#
+# Contratos:
+#   - Rol C: etiqueta app.kubernetes.io/name: svc-tienda y puerto "http".
+#   - Rol A: escucha en $PORT (9000); /health solo revisa el proceso,
+#     /health?ready=1 revisa además PostgreSQL y Redis.
+#   - NUNCA migrar ni sembrar en el arranque (2 réplicas = condición de carrera):
+#     lo hacen los Jobs medusa-migrate (wave 0) y medusa-seed (wave 2).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-tienda
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/name: svc-tienda
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: svc-tienda
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: svc-tienda
+        app.kubernetes.io/component: backend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: svc-tienda
+      containers:
+        - name: svc-tienda
+          # Lo reemplaza kustomization.yaml por docker.io/<user>/pollos-svc-tienda:<SHA>
+          image: pollos-svc-tienda
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9000
+          env:
+            - name: MEDUSA_WORKER_MODE
+              value: server
+            - name: OTEL_SERVICE_NAME
+              value: svc-tienda
+          envFrom:
+            - configMapRef:
+                name: svc-tienda-config
+            - secretRef:
+                name: svc-tienda-secretos
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health?ready=1
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

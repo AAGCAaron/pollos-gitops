@@ -1,0 +1,19 @@
+# Ajustes de argocd-cm:
+#
+# timeout.reconciliation: 60s
+#   Respaldo del webhook (smee.io + gosmee -> /api/webhook). Por defecto Argo CD
+#   revisa Git cada 3 min, demasiado para la Demo 1 (< 4 min).
+#
+# A propósito NO se agrega la regla de salud de Applications
+# (resource.customizations.health.argoproj.io_Application): con ella root.yaml
+# esperaría a que cada wave quede Healthy y el arranque se bloquearía (Grafana
+# espera el secret grafana-admin de una wave posterior, un Ingress sin IP queda
+# Progressing, svc-tienda no sana hasta que Tekton publique su imagen). Sin la
+# regla, las waves de apps/ ordenan la creación y cada Application se recupera
+# sola con "retry" mientras sus dependencias terminan de arrancar.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+data:
+  timeout.reconciliation: 60s

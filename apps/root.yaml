@@ -1,0 +1,45 @@
+# App-of-Apps (punto extra). ÚLTIMO "kubectl apply" manual del proyecto:
+#
+#   kubectl apply -f apps/root.yaml
+#
+# A partir de aquí todo cambio entra por git commit + push (AGENTS.md §2.2).
+# Lee recursivamente apps/ (contrato con Rol C: directory.recurse: true para
+# ver apps/monitoring/) y crea una Application por archivo.
+#
+# Orden de creación (sync-wave de cada Application):
+#   -5  plataforma: nfs-provisioner, metrics-server, sealed-secrets-controller
+#   -4  ingress-plataforma (Argo CD y Tekton Dashboard)
+#   -3  kube-prometheus-stack, loki, tempo                 (Rol C)
+#   -2  secretos, secretos-tekton (SealedSecrets) · alloy  (Rol C)
+#   -1  postgres, redis · monitoring-config                (Rol C)
+#    1  svc-tienda (dentro: migrate wave 0, deployments 1, seed 2)
+#    2  svc-cocina, svc-lealtad, frontend, tienda-ingress
+#    3  loadtest-k6                                        (Rol C)
+#
+# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    targetRevision: main
+    path: apps
+    directory:
+      recurse: true
+      # root.yaml no se gestiona a sí mismo.
+      exclude: root.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

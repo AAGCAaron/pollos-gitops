@@ -1,0 +1,22 @@
+# Argo CD: http://argocd.pollos.<IP>.nip.io
+# PENDIENTE: REEMPLAZAR_IP (IP del nodo con el Ingress controller).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-server
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: pollos-hermanos
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: argocd.pollos.REEMPLAZAR_IP.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  name: http

@@ -1,0 +1,57 @@
+# medusa-migrate: hook Sync de Argo CD en la wave 0 (AGENTS.md §7).
+# Corre en cada sync ANTES de que arranquen svc-tienda y svc-tienda-worker (wave 1).
+# BeforeHookCreation: borra el Job anterior antes de crear el nuevo.
+#
+# Contrato con Rol A: la imagen debe poder ejecutar "npx medusa db:migrate"
+# desde su WORKDIR.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: medusa-migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/name: medusa-migrate
+    app.kubernetes.io/component: job
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: medusa-migrate
+        app.kubernetes.io/component: job
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: medusa-migrate
+          image: pollos-svc-tienda
+          imagePullPolicy: IfNotPresent
+          command: ["npx", "medusa", "db:migrate"]
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: medusa-migrate
+          envFrom:
+            - configMapRef:
+                name: svc-tienda-config
+            - secretRef:
+                name: svc-tienda-secretos
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

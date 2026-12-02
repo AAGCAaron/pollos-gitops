@@ -1,0 +1,44 @@
+# Ingress de la tienda (nip.io). Lo sincroniza Argo CD: apps/tienda/ingress.yaml
+#
+#   http://pollos.<IP>.nip.io        -> frontend:8000    (tienda)
+#   http://admin.pollos.<IP>.nip.io  -> svc-tienda:9000  (Admin de Medusa en /app)
+#
+# Grafana (grafana.pollos.<IP>.nip.io) lo publica el Rol C desde los values de
+# kube-prometheus-stack. Argo CD y Tekton Dashboard: infra/ingress-plataforma/.
+#
+# PENDIENTE: REEMPLAZAR_IP (IP del nodo con el Ingress controller). Debe ser la
+# misma que STORE_CORS / ADMIN_CORS de tienda/svc-tienda/kustomization.yaml.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tienda
+  namespace: tienda
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    # Subida de imágenes de productos desde el Admin.
+    nginx.ingress.kubernetes.io/proxy-body-size: 10m
+  labels:
+    app.kubernetes.io/part-of: pollos-hermanos
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: pollos.REEMPLAZAR_IP.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http
+    - host: admin.pollos.REEMPLAZAR_IP.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: svc-tienda
+                port:
+                  name: http

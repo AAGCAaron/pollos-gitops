@@ -1,0 +1,20 @@
+# Store API y Admin de Medusa: http://svc-tienda.tienda:9000
+# Contrato con Rol C: nombre "svc-tienda", etiqueta app.kubernetes.io/name y
+# puerto "http" (ServiceMonitor en /metrics). k6 usa este mismo host.
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-tienda
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/name: svc-tienda
+    app.kubernetes.io/component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: svc-tienda
+  ports:
+    - name: http
+      port: 9000
+      targetPort: http

@@ -1,0 +1,41 @@
+# Helm: metrics-server 3.12.2 (app 0.7.2), requerido por el HPA del frontend.
+# Si el clúster de clase ya trae metrics-server ("kubectl top nodes" funciona),
+# borrar este archivo para no tener dos instalaciones.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metrics-server
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/metrics-server/
+    chart: metrics-server
+    targetRevision: 3.12.2
+    helm:
+      releaseName: metrics-server
+      valuesObject:
+        args:
+          # Los kubelets del clúster de clase usan certificados autofirmados.
+          - --kubelet-insecure-tls
+          - --kubelet-preferred-address-types=InternalIP,Hostname
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

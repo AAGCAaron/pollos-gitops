@@ -1,120 +1,80 @@
-# Lab 11 - StorageClass y NFS CSI Driver
+# Servidor NFS (VM externa al clúster) — Rol B
 
-## Concepto
+La VM NFS da almacenamiento a la StorageClass `nfs-client` (la instala Argo CD
+desde `apps/plataforma/nfs-provisioner.yaml`) y expone `node_exporter` 1.8 para
+la alerta `DiscoArriba80` (la scrapea el Rol C con `monitoring/scrapeconfig-nfs.yaml`).
 
-StorageClass = automatiza la creación de PVs (aprovisionamiento dinámico).
+Estos pasos se hacen **una vez, por SSH en la VM NFS**. No son parte de GitOps
+porque la VM no es un recurso de Kubernetes.
 
-```
-Static Provisioning:
-  Admin → crea PV manual → Developer crea PVC → Binding
+## 1. Export NFS
 
-Dynamic Provisioning (CSI):
-  Developer → crea PVC con storageClassName
-                    ↓
-              StorageClass → llama al NFS CSI Driver
-                                      ↓
-                              Crea subdirectorio NFS
-                              Crea PV automáticamente
-                                      ↓
-                              PVC pasa a Bound
-```
-
-## Instalación del NFS CSI Driver
+Postgres no arranca sobre NFS sin `no_root_squash` (AGENTS.md §7).
 
 ```bash
-# Prerequisito: Helm instalado
-curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+sudo dnf install -y nfs-utils            # Rocky/Alma. En Ubuntu: apt install nfs-kernel-server
+sudo mkdir -p /srv/nfs/k8s-storage
+sudo chmod 777 /srv/nfs/k8s-storage
 
-# Instalar el driver
-bash 00-instalar-nfs-csi.sh
+# Red de los nodos del clúster (ajustar a la red real)
+echo '/srv/nfs/k8s-storage  REEMPLAZAR_RED_NODOS/24(rw,sync,no_subtree_check,no_root_squash)' \
+  | sudo tee /etc/exports.d/k8s.exports
 
-# Verificar pods (1 controller + 1 node por nodo = DaemonSet)
-kubectl get pods -n kube-system | grep nfs
-# csi-nfs-controller-xxx   3/3   Running
-# csi-nfs-node-xxx         3/3   Running   ← en cada nodo
-
-# Verificar que se registró el CSI driver
-kubectl get csidrivers
-# NAME              ATTACHREQUIRED   PODINFOONMOUNT
-# nfs.csi.k8s.io   false            false
+sudo systemctl enable --now nfs-server
+sudo exportfs -rav
+sudo firewall-cmd --permanent --add-service={nfs,mountd,rpc-bind} && sudo firewall-cmd --reload
 ```
 
-## Flujo de aprovisionamiento dinámico
+En **cada nodo** del clúster debe estar el cliente NFS (`nfs-utils` o `nfs-common`).
 
-```
-kubectl apply -f 02-pvc-dinamico.yaml
-    ↓
-Kubernetes detecta: storageClassName: nfs-csi
-    ↓
-NFS CSI Driver recibe la solicitud
-    ↓
-Driver crea subdirectorio: /srv/nfs/k8s-storage/bootcamp/pvc-dinamico/
-    ↓
-Driver crea PV automáticamente con la referencia al subdirectorio
-    ↓
-PVC pasa a estado: Bound
-    ↓
-Pod puede montar el PVC
-```
-
-## Comandos
+Verificación desde un nodo:
 
 ```bash
-# Ver StorageClasses
-kubectl get storageclass
-kubectl describe storageclass nfs-csi
-
-# Crear PVC y observar el PV que se crea automáticamente
-kubectl apply -f 02-pvc-dinamico.yaml
-kubectl get pvc pvc-dinamico --watch   # Pending → Bound
-kubectl get pv                          # ver PV creado automáticamente
-
-# Ver el subdirectorio creado en el NFS
-ssh root@192.168.109.210 "find /srv/nfs/k8s-storage -type d"
-
-# Logs del CSI Driver (para troubleshooting)
-kubectl logs -n kube-system -l app=csi-nfs-controller -c nfs
+showmount -e REEMPLAZAR_IP_NFS
 ```
 
-## Ejercicios
+## 2. node_exporter 1.8 (systemd)
 
-### Ejercicio 1 — Aprovisionamiento dinámico
-1. Instala el driver: `bash 00-instalar-nfs-csi.sh`
-2. Aplica la StorageClass: `kubectl apply -f 01-storageclass-nfs.yaml`
-3. Crea el PVC: `kubectl apply -f 02-pvc-dinamico.yaml`
-4. Observa el PV creado automáticamente: `kubectl get pv --watch`
-5. Verifica en el NFS: `ssh root@192.168.109.210 "ls /srv/nfs/k8s-storage/"`
-
-### Ejercicio 2 — Comparar Static vs Dynamic
 ```bash
-kubectl get pv -o custom-columns=\
-NAME:.metadata.name,\
-STORAGECLASS:.spec.storageClassName,\
-STATUS:.status.phase,\
-RECLAIM:.spec.persistentVolumeReclaimPolicy
-```
-¿Cuál diferencia ves entre el PV del lab 10 y el de este lab?
+VER=1.8.2
+curl -LO https://github.com/prometheus/node_exporter/releases/download/v${VER}/node_exporter-${VER}.linux-amd64.tar.gz
+tar xzf node_exporter-${VER}.linux-amd64.tar.gz
+sudo install -m 0755 node_exporter-${VER}.linux-amd64/node_exporter /usr/local/bin/
+sudo useradd --system --no-create-home --shell /sbin/nologin node_exporter
 
-### Ejercicio 3 — reclaimPolicy Delete en acción
-```bash
-# Ver el PV actual
-kubectl get pv
+sudo tee /etc/systemd/system/node_exporter.service >/dev/null <<'EOF'
+[Unit]
+Description=Prometheus node_exporter
+After=network-online.target
 
-# Borrar el PVC
-kubectl delete pvc pvc-dinamico
+[Service]
+User=node_exporter
+ExecStart=/usr/local/bin/node_exporter
+Restart=on-failure
 
-# ¿El PV sigue existiendo?
-kubectl get pv
+[Install]
+WantedBy=multi-user.target
+EOF
 
-# ¿El directorio sigue en NFS?
-ssh root@192.168.109.210 "ls /srv/nfs/k8s-storage/"
+sudo systemctl daemon-reload
+sudo systemctl enable --now node_exporter
+sudo firewall-cmd --permanent --add-port=9100/tcp && sudo firewall-cmd --reload
+curl -s localhost:9100/metrics | grep node_filesystem_avail_bytes | head -3
 ```
 
-## Limpieza
+## 3. Datos que hay que pasar
+
+| Dato | Dónde se usa |
+|---|---|
+| IP de la VM NFS | `apps/plataforma/nfs-provisioner.yaml` (`REEMPLAZAR_IP_NFS`) y Rol C: `monitoring/scrapeconfig-nfs.yaml` |
+| Ruta del export | `apps/plataforma/nfs-provisioner.yaml` (`/srv/nfs/k8s-storage`) |
+
+## 4. Si el clúster ya tiene otra StorageClass default
+
+El clúster de clase traía `nfs-csi` como default. Dos StorageClass default
+hacen que los PVC sin `storageClassName` queden ambiguos. Quitarle la marca:
 
 ```bash
-kubectl delete pod pod-pvc-dinamico --ignore-not-found
-kubectl delete pvc pvc-dinamico --ignore-not-found
-# El PV se borra automáticamente (reclaimPolicy: Delete)
-kubectl get pv   # verificar que no queda ninguno
+kubectl annotate storageclass nfs-csi storageclass.kubernetes.io/is-default-class-
+kubectl get storageclass     # solo nfs-client debe decir (default)
 ```

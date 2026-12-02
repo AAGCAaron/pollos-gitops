@@ -1,0 +1,44 @@
+# frontend — lo sincroniza Argo CD: apps/tienda/frontend.yaml (wave 2)
+#
+# Tekton (update-gitops):
+#   kustomize edit set image pollos-frontend=docker.io/<dockerhub-user>/pollos-frontend:<SHA>
+#   commit "ci(frontend): <SHA>"
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: tienda
+
+resources:
+  - service.yaml
+  - deployment.yaml
+  - hpa.yaml
+
+# Con sufijo hash: un cambio de configuración reinicia los pods solos.
+configMapGenerator:
+  - name: frontend-config
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+    literals:
+      - NODE_ENV=production
+      - PORT=8000
+      - HOSTNAME=0.0.0.0
+      # Leídas en runtime por el servidor de Next.js (nunca NEXT_PUBLIC_*).
+      - MEDUSA_BACKEND_URL=http://svc-tienda.tienda:9000
+      # No es secreto (va al navegador). La imprime el Job medusa-seed una vez;
+      # debe ser igual a PUBLISHABLE_KEY de tienda/jobs/k6 (Rol C).
+      - MEDUSA_PUBLISHABLE_KEY=REEMPLAZAR_PUBLISHABLE_KEY
+      - COCINA_URL=http://svc-cocina.tienda:3000
+      - BASE_URL=http://pollos.REEMPLAZAR_IP.nip.io
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring:4318
+      - OTEL_SERVICE_NAME=frontend
+      - NEXT_TELEMETRY_DISABLED=1
+
+images:
+  - name: pollos-frontend
+    newName: docker.io/REEMPLAZAR_DOCKERHUB_USER/pollos-frontend
+    newTag: REEMPLAZAR_SHA
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: pollos-hermanos

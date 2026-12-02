@@ -1,0 +1,59 @@
+# svc-tienda-worker: MISMA imagen que svc-tienda con MEDUSA_WORKER_MODE=worker.
+# Ejecuta los subscribers (order.placed -> svc-cocina y svc-lealtad) y los jobs
+# programados. 1 réplica. No cuenta entre los 4 microservicios y no tiene
+# Service ni /metrics (AGENTS.md §6.1).
+#
+# Sin sondas HTTP: en modo worker Medusa no sirve la API. Si el Rol A confirma
+# que /health responde también en modo worker, agregar livenessProbe aquí.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-tienda-worker
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/name: svc-tienda-worker
+    app.kubernetes.io/component: worker
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: svc-tienda-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: svc-tienda-worker
+        app.kubernetes.io/component: worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: svc-tienda-worker
+          image: pollos-svc-tienda
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MEDUSA_WORKER_MODE
+              value: worker
+            - name: OTEL_SERVICE_NAME
+              value: svc-tienda-worker
+          envFrom:
+            - configMapRef:
+                name: svc-tienda-config
+            - secretRef:
+                name: svc-tienda-secretos
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

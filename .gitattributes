@@ -1,0 +1,2 @@
+# Scripts que corren en Linux (initdb de Postgres, kubeseal): siempre LF.
+*.sh text eol=lf

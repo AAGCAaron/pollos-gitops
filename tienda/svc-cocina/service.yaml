@@ -1,0 +1,19 @@
+# http://svc-cocina.tienda:3000 (COCINA_URL de svc-tienda y del frontend)
+# Contrato con Rol C: nombre, etiqueta app.kubernetes.io/name y puerto "http".
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-cocina
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  labels:
+    app.kubernetes.io/name: svc-cocina
+    app.kubernetes.io/component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: svc-cocina
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
