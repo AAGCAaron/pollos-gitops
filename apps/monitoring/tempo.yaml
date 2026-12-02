@@ -1,0 +1,34 @@
+# Helm: tempo 1.24.4 (versión fijada, PROPUESTA §9). Values en monitoring/values/tempo.yaml
+# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tempo
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: tempo
+      targetRevision: 1.24.4
+      helm:
+        releaseName: tempo
+        valueFiles:
+          - $values/monitoring/values/tempo.yaml
+    - repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

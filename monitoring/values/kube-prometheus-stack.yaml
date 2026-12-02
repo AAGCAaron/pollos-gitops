@@ -1,0 +1,219 @@
+# kube-prometheus-stack 72.9.1 (Prometheus Operator v0.82.2)
+# Lo instala Argo CD: apps/monitoring/kube-prometheus-stack.yaml
+#
+# Secretos que deben existir antes (SealedSecrets en sealed-secrets/monitoring/):
+#   - grafana-admin  (keys: admin-user, admin-password)
+#   - telegram-bot   (key: token)  -> lo usa monitoring/alertmanagerconfig/
+#
+# Valores pendientes: REEMPLAZAR_IP (IP del nodo Ingress para nip.io).
+
+fullnameOverride: kube-prometheus-stack
+
+# ─── Componentes del control plane ──────────────────────────────────────────
+# En kubeadm, etcd / scheduler / controller-manager / kube-proxy escuchan en
+# 127.0.0.1 y sus targets quedan DOWN. Se desactivan para que la evidencia
+# "targets UP" quede limpia y no se disparen alertas por defecto falsas.
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+defaultRules:
+  create: true
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+
+# ─── Prometheus ─────────────────────────────────────────────────────────────
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    retentionSize: 9GB
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    # Descubrir TODOS los ServiceMonitor / PrometheusRule / ScrapeConfig del
+    # clúster, no solo los que traen la etiqueta release=kube-prometheus-stack.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+    # Tempo (metrics-generator) escribe aquí service-graph y span-metrics.
+    enableRemoteWriteReceiver: true
+    enableFeatures:
+      - exemplar-storage
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        cpu: "1"
+        memory: 2Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: nfs-client
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+# ─── Alertmanager ───────────────────────────────────────────────────────────
+alertmanager:
+  alertmanagerSpec:
+    retention: 120h
+    # Leer los AlertmanagerConfig del namespace monitoring (selector vacío = todos).
+    alertmanagerConfigSelector: {}
+    # OBLIGATORIO: sin esto el operador agrega namespace="monitoring" como
+    # matcher a cada ruta y las alertas sin namespace (NodoNotReady,
+    # DiscoArriba80 del NFS) nunca llegan a Telegram.
+    alertmanagerConfigMatcherStrategy:
+      type: None
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: nfs-client
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 1Gi
+
+# ─── Grafana ────────────────────────────────────────────────────────────────
+grafana:
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence:
+    enabled: true
+    type: pvc
+    storageClassName: nfs-client
+    accessModes: ["ReadWriteOnce"]
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - grafana.pollos.REEMPLAZAR_IP.nip.io
+  grafana.ini:
+    server:
+      root_url: http://grafana.pollos.REEMPLAZAR_IP.nip.io
+    analytics:
+      check_for_updates: false
+      reporting_enabled: false
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+    datasources:
+      enabled: true
+      # El datasource Prometheus que crea el chart queda con uid "prometheus";
+      # los dashboards de monitoring/dashboards/ lo referencian así.
+      uid: prometheus
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.monitoring.svc:3100
+      jsonData:
+        maxLines: 1000
+        # Log -> traza: clic en el trace_id del log JSON abre la traza en Tempo.
+        # ($$ escapa el $ para que Grafana no lo trate como variable de entorno.)
+        derivedFields:
+          - name: trace_id
+            matcherRegex: '"trace_id":"(\w+)"'
+            datasourceUid: tempo
+            url: "$${__value.raw}"
+            urlDisplayLabel: Ver traza en Tempo
+    - name: Tempo
+      type: tempo
+      uid: tempo
+      access: proxy
+      url: http://tempo.monitoring.svc:3200
+      jsonData:
+        # Traza -> logs: busca en Loki por service (= resource service.name)
+        # y filtra por el trace_id de la traza.
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: "-5m"
+          spanEndTimeShift: "5m"
+          filterByTraceID: true
+          filterBySpanID: false
+          tags:
+            - key: service.name
+              value: service
+        tracesToMetrics:
+          datasourceUid: prometheus
+          tags:
+            - key: service.name
+              value: service
+        serviceMap:
+          datasourceUid: prometheus
+        nodeGraph:
+          enabled: true
+        lokiSearch:
+          datasourceUid: loki
+
+# ─── Operator ───────────────────────────────────────────────────────────────
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+prometheus-node-exporter:
+  prometheus:
+    monitor:
+      # instance = nombre del nodo (no IP:9100) para que DiscoArriba80 y el
+      # dashboard de infraestructura muestren nombres legibles, igual que el
+      # "nfs-server" del ScrapeConfig.
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: instance
+          action: replace
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi

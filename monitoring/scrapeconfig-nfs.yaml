@@ -1,0 +1,27 @@
+# Scrape del node_exporter 1.8 instalado como servicio systemd en la VM del
+# servidor NFS (fuera del clúster). Alimenta DiscoArriba80 y el dashboard de
+# infraestructura.
+#
+# PENDIENTE: reemplazar REEMPLAZAR_IP_NFS por la IP del servidor NFS
+# (la misma que usa la StorageClass nfs-client en infra/nfs/).
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: nfs-node-exporter
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: pollos-hermanos
+spec:
+  jobName: nfs-node-exporter
+  scrapeInterval: 30s
+  staticConfigs:
+    - targets:
+        - REEMPLAZAR_IP_NFS:9100
+      labels:
+        node: nfs-server
+        rol: almacenamiento
+  relabelings:
+    # instance legible en Grafana/Telegram en lugar de IP:puerto.
+    - action: replace
+      targetLabel: instance
+      replacement: nfs-server

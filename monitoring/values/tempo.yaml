@@ -1,0 +1,44 @@
+# Tempo chart (grafana/tempo) 1.24.4 (Tempo 2.9.0) — modo monolítico
+# Lo instala Argo CD: apps/monitoring/tempo.yaml (releaseName: tempo)
+# Servicio resultante: tempo.monitoring.svc  (3200 query, 4317/4318 OTLP)
+# Adaptado de monitoreo-Limpio/monitoring/tempo/tempo-configmap.yaml: se quitan
+# los receptores Jaeger/Zipkin (todo llega por OTLP desde Alloy) y se ajusta
+# la retención a 72 h.
+
+tempo:
+  retention: 72h
+  reportingEnabled: false
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  # service-graphs y span-metrics -> Prometheus (mapa de servicios en Grafana).
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/write
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
+          - span-metrics
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+persistence:
+  enabled: true
+  storageClassName: nfs-client
+  accessModes:
+    - ReadWriteOnce
+  size: 5Gi
+
+serviceMonitor:
+  enabled: false

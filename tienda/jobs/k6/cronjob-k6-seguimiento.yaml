@@ -1,0 +1,75 @@
+# Demo 3 (suspendido; solo se lanza a mano):
+#   kubectl create job --from=cronjob/k6-seguimiento demo3-k6 -n tienda
+# Crea 3 pedidos y consulta /pedido/:id en bucle durante 15 min
+# (frontend -> svc-cocina). Con CHAOS_ERROR_RATE=0.3 genera los 5xx que
+# disparan Errores5xxAltos. Se arranca al inicio del pitch: la alerta necesita
+# 5 min sostenidos.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: k6-seguimiento
+spec:
+  schedule: "0 0 1 1 *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 60
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1200
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: k6-seguimiento
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12345
+            runAsGroup: 12345
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: k6
+              image: grafana/k6:0.54.0
+              args: ["run", "--no-color", "/scripts/pedido.js"]
+              envFrom:
+                - configMapRef:
+                    name: k6-config
+              env:
+                - name: MODE
+                  value: "seguimiento"
+                - name: VUS
+                  value: "5"
+                - name: DURATION
+                  value: "15m"
+                - name: ITERATIONS
+                  value: "0"
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 128Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: script
+              configMap:
+                name: k6-script
+            - name: tmp
+              emptyDir: {}

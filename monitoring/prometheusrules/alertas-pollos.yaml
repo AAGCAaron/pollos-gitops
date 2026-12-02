@@ -1,0 +1,155 @@
+# Las 6 alertas obligatorias (PROPUESTA §7 / AGENTS §10).
+#
+# Todas llevan:
+#   - severity, namespace y service  -> se imprimen en el mensaje de Telegram.
+#   - equipo: pollos                 -> la ruta de alertmanagerconfig/ solo
+#     envía a Telegram las alertas con esta etiqueta (las reglas por defecto
+#     de kube-prometheus-stack, como Watchdog, no llegan al grupo).
+#
+# Las alertas de nodo/disco no tienen namespace propio: se les asigna
+# namespace="infra" y service=<nodo> para que el mensaje siempre esté completo.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alertas-pollos
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: pollos-hermanos
+spec:
+  groups:
+    # ── 1. Microservicio caído ─────────────────────────────────────────────
+    - name: pollos.disponibilidad
+      rules:
+        - alert: MicroservicioCaido
+          expr: up{namespace="tienda", service=~"frontend|svc-tienda|svc-cocina|svc-lealtad"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            equipo: pollos
+          annotations:
+            summary: "{{ $labels.service }} no responde al scrape de Prometheus ({{ $labels.pod }})"
+            description: "El target {{ $labels.instance }} lleva más de 1 min con up == 0."
+        # absent(): si un Deployment queda sin pods (0 réplicas, CrashLoop sin
+        # endpoints), el target desaparece y up == 0 nunca se evalúa.
+        - alert: MicroservicioCaido
+          expr: absent(up{namespace="tienda", service="frontend"})
+          for: 1m
+          labels:
+            severity: critical
+            equipo: pollos
+            service: frontend
+          annotations:
+            summary: "frontend no tiene ningún target en Prometheus"
+            description: "No existe la serie up{namespace=\"tienda\",service=\"frontend\"}: el servicio no tiene pods listos o fue eliminado."
+        - alert: MicroservicioCaido
+          expr: absent(up{namespace="tienda", service="svc-tienda"})
+          for: 1m
+          labels:
+            severity: critical
+            equipo: pollos
+            service: svc-tienda
+          annotations:
+            summary: "svc-tienda no tiene ningún target en Prometheus"
+            description: "No existe la serie up{namespace=\"tienda\",service=\"svc-tienda\"}: el servicio no tiene pods listos o fue eliminado."
+        - alert: MicroservicioCaido
+          expr: absent(up{namespace="tienda", service="svc-cocina"})
+          for: 1m
+          labels:
+            severity: critical
+            equipo: pollos
+            service: svc-cocina
+          annotations:
+            summary: "svc-cocina no tiene ningún target en Prometheus"
+            description: "No existe la serie up{namespace=\"tienda\",service=\"svc-cocina\"}: el servicio no tiene pods listos o fue eliminado."
+        - alert: MicroservicioCaido
+          expr: absent(up{namespace="tienda", service="svc-lealtad"})
+          for: 1m
+          labels:
+            severity: critical
+            equipo: pollos
+            service: svc-lealtad
+          annotations:
+            summary: "svc-lealtad no tiene ningún target en Prometheus"
+            description: "No existe la serie up{namespace=\"tienda\",service=\"svc-lealtad\"}: el servicio no tiene pods listos o fue eliminado."
+
+        # ── 2. Pod reiniciándose ───────────────────────────────────────────
+        - alert: PodReiniciandose
+          expr: increase(kube_pod_container_status_restarts_total{namespace="tienda"}[10m]) > 3
+          for: 0m
+          labels:
+            severity: warning
+            equipo: pollos
+            service: "{{ $labels.container }}"
+          annotations:
+            summary: "{{ $labels.pod }} se reinició {{ $value | printf \"%.0f\" }} veces en 10 min"
+            description: "El contenedor {{ $labels.container }} del pod {{ $labels.pod }} está en un ciclo de reinicios (posible CrashLoopBackOff)."
+
+    # ── 3 y 4. Infraestructura ───────────────────────────────────────────────
+    - name: pollos.infraestructura
+      rules:
+        - alert: NodoNotReady
+          expr: kube_node_status_condition{condition="Ready", status="true"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            equipo: pollos
+            namespace: infra
+            service: "{{ $labels.node }}"
+          annotations:
+            summary: "El nodo {{ $labels.node }} no está Ready"
+            description: "kubelet del nodo {{ $labels.node }} lleva más de 2 min sin reportar Ready."
+
+        # Incluye los nodos del clúster (node-exporter del chart) y la VM del
+        # servidor NFS (scrapeconfig-nfs.yaml). Se excluyen los montajes NFS
+        # que ven los nodos (son el mismo disco del servidor NFS) y los
+        # sistemas de archivos virtuales.
+        - alert: DiscoArriba80
+          expr: |
+            1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|nfs.*|fuse.*", mountpoint!~"/run.*|/var/lib/kubelet/.*"}
+              / node_filesystem_size_bytes
+            > 0.8
+          for: 5m
+          labels:
+            severity: warning
+            equipo: pollos
+            namespace: infra
+            service: "{{ $labels.instance }}"
+          annotations:
+            summary: "Disco {{ $labels.mountpoint }} de {{ $labels.instance }} al {{ $value | humanizePercentage }}"
+            description: "El sistema de archivos {{ $labels.device }} ({{ $labels.mountpoint }}) en {{ $labels.instance }} supera el 80% de uso desde hace 5 min."
+
+    # ── 5. Errores 5xx ───────────────────────────────────────────────────────
+    - name: pollos.aplicacion
+      rules:
+        - alert: Errores5xxAltos
+          expr: |
+            sum by (namespace, service) (rate(http_requests_total{namespace="tienda", status=~"5.."}[5m]))
+              /
+            sum by (namespace, service) (rate(http_requests_total{namespace="tienda"}[5m]))
+            > 0.05
+          for: 5m
+          labels:
+            severity: critical
+            equipo: pollos
+          annotations:
+            summary: "{{ $value | humanizePercentage }} de respuestas 5xx en 5 min"
+            description: "{{ $labels.service }} supera el 5% de errores 5xx de forma sostenida. Revisar en Loki: {service=\"{{ $labels.service }}\", level=\"error\"}"
+
+    # ── 6. Negocio ───────────────────────────────────────────────────────────
+    # hour() está en UTC: 12:00–22:00 CDMX = 18:00–04:00 UTC.
+    # "or vector(0)" evita que la alerta quede muda si la serie no existe.
+    - name: pollos.negocio
+      rules:
+        - alert: SinPedidosEnHorario
+          expr: |
+            (max(increase(restaurante_pedidos_total[10m])) or vector(0)) == 0
+            and on() (hour() >= 18 or hour() < 4)
+          for: 10m
+          labels:
+            severity: warning
+            equipo: pollos
+            namespace: tienda
+            service: svc-tienda
+          annotations:
+            summary: "0 pedidos en los últimos 10 min en horario de servicio"
+            description: "restaurante_pedidos_total no ha aumentado en 10 min entre 12:00 y 22:00 (CDMX). Revisar checkout, svc-tienda y el CronJob k6-pedidos."

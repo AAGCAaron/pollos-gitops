@@ -1,0 +1,206 @@
+# Pruebas unitarias de las 6 alertas: sh tests/run.sh
+# El tiempo de la prueba arranca en 1970-01-01 00:00 UTC (hour() = 0, que cae
+# dentro del horario de servicio 18:00–04:00 UTC).
+rule_files:
+  - alertas-pollos.rules.yaml
+
+evaluation_interval: 30s
+
+tests:
+  # ── 1. MicroservicioCaido: target con up == 0 ──────────────────────────────
+  - interval: 30s
+    input_series:
+      - series: 'up{namespace="tienda", service="svc-cocina", pod="svc-cocina-1", instance="10.0.0.1:3000", job="svc-cocina"}'
+        values: "0x10"
+      - series: 'up{namespace="tienda", service="frontend", job="frontend"}'
+        values: "1x10"
+      - series: 'up{namespace="tienda", service="svc-tienda", job="svc-tienda"}'
+        values: "1x10"
+      - series: 'up{namespace="tienda", service="svc-lealtad", job="svc-lealtad"}'
+        values: "1x10"
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: MicroservicioCaido
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: MicroservicioCaido
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              equipo: pollos
+              namespace: tienda
+              service: svc-cocina
+              pod: svc-cocina-1
+              instance: 10.0.0.1:3000
+              job: svc-cocina
+            exp_annotations:
+              summary: "svc-cocina no responde al scrape de Prometheus (svc-cocina-1)"
+              description: "El target 10.0.0.1:3000 lleva más de 1 min con up == 0."
+
+  # ── 1b. MicroservicioCaido: servicio sin targets (absent) ─────────────────
+  - interval: 30s
+    input_series:
+      - series: 'up{namespace="tienda", service="frontend"}'
+        values: "1x10"
+      - series: 'up{namespace="tienda", service="svc-tienda"}'
+        values: "1x10"
+      - series: 'up{namespace="tienda", service="svc-cocina"}'
+        values: "1x10"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: MicroservicioCaido
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              equipo: pollos
+              namespace: tienda
+              service: svc-lealtad
+            exp_annotations:
+              summary: "svc-lealtad no tiene ningún target en Prometheus"
+              description: 'No existe la serie up{namespace="tienda",service="svc-lealtad"}: el servicio no tiene pods listos o fue eliminado.'
+
+  # ── 2. PodReiniciandose (CRASH_ON_START=true en svc-lealtad) ──────────────
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="tienda", pod="svc-lealtad-abc", container="svc-lealtad", service="kube-prometheus-stack-kube-state-metrics"}'
+        values: "0+1x15"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: PodReiniciandose
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: PodReiniciandose
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              equipo: pollos
+              namespace: tienda
+              pod: svc-lealtad-abc
+              container: svc-lealtad
+              service: svc-lealtad
+            exp_annotations:
+              summary: "svc-lealtad-abc se reinició 10 veces en 10 min"
+              description: "El contenedor svc-lealtad del pod svc-lealtad-abc está en un ciclo de reinicios (posible CrashLoopBackOff)."
+
+  # ── 3. NodoNotReady ────────────────────────────────────────────────────────
+  # La serie de kube-state-metrics trae namespace="monitoring" (el del
+  # exporter); la regla la reemplaza por namespace="infra".
+  - interval: 30s
+    input_series:
+      - series: 'kube_node_status_condition{condition="Ready", status="true", node="worker2", namespace="monitoring"}'
+        values: "0x10"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: NodoNotReady
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: NodoNotReady
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              equipo: pollos
+              condition: Ready
+              status: "true"
+              node: worker2
+              namespace: infra
+              service: worker2
+            exp_annotations:
+              summary: "El nodo worker2 no está Ready"
+              description: "kubelet del nodo worker2 lleva más de 2 min sin reportar Ready."
+
+  # ── 4. DiscoArriba80 (disco del servidor NFS al 90%) ──────────────────────
+  # El montaje NFS visto desde un worker (fstype nfs4) no debe alertar.
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{instance="nfs-server", job="nfs-node-exporter", device="/dev/sdb1", fstype="xfs", mountpoint="/srv/nfs"}'
+        values: "10x10"
+      - series: 'node_filesystem_size_bytes{instance="nfs-server", job="nfs-node-exporter", device="/dev/sdb1", fstype="xfs", mountpoint="/srv/nfs"}'
+        values: "100x10"
+      - series: 'node_filesystem_avail_bytes{instance="worker1", job="node-exporter", device="nfs:/srv/nfs", fstype="nfs4", mountpoint="/mnt/x"}'
+        values: "10x10"
+      - series: 'node_filesystem_size_bytes{instance="worker1", job="node-exporter", device="nfs:/srv/nfs", fstype="nfs4", mountpoint="/mnt/x"}'
+        values: "100x10"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: DiscoArriba80
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: DiscoArriba80
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              equipo: pollos
+              namespace: infra
+              service: nfs-server
+              instance: nfs-server
+              job: nfs-node-exporter
+              device: /dev/sdb1
+              fstype: xfs
+              mountpoint: /srv/nfs
+            exp_annotations:
+              summary: "Disco /srv/nfs de nfs-server al 90%"
+              description: "El sistema de archivos /dev/sdb1 (/srv/nfs) en nfs-server supera el 80% de uso desde hace 5 min."
+
+  # ── 5. Errores5xxAltos (CHAOS_ERROR_RATE=0.3 en svc-cocina) ───────────────
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="tienda", service="svc-cocina", method="GET", route="/comandas/:orderId", status="500", pod="a"}'
+        values: "0+30x20"
+      - series: 'http_requests_total{namespace="tienda", service="svc-cocina", method="GET", route="/comandas/:orderId", status="200", pod="a"}'
+        values: "0+70x20"
+      - series: 'http_requests_total{namespace="tienda", service="svc-lealtad", method="POST", route="/puntos", status="200", pod="b"}'
+        values: "0+50x20"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: Errores5xxAltos
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: Errores5xxAltos
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              equipo: pollos
+              namespace: tienda
+              service: svc-cocina
+            exp_annotations:
+              summary: "30% de respuestas 5xx en 5 min"
+              description: 'svc-cocina supera el 5% de errores 5xx de forma sostenida. Revisar en Loki: {service="svc-cocina", level="error"}'
+
+  # ── 6. SinPedidosEnHorario ────────────────────────────────────────────────
+  # 00:00–00:25 UTC (dentro del horario) sin pedidos -> alerta tras 10 min.
+  # 10:00 UTC (fuera de horario) sin pedidos -> silencio.
+  - interval: 1m
+    input_series:
+      - series: 'restaurante_pedidos_total{namespace="tienda", service="svc-tienda", pod="t1"}'
+        values: "42x700"
+    alert_rule_test:
+      # Condición verdadera desde t=0; con for: 10m aún no dispara a los 5 min.
+      - eval_time: 5m
+        alertname: SinPedidosEnHorario
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: SinPedidosEnHorario
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              equipo: pollos
+              namespace: tienda
+              service: svc-tienda
+            exp_annotations:
+              summary: "0 pedidos en los últimos 10 min en horario de servicio"
+              description: "restaurante_pedidos_total no ha aumentado en 10 min entre 12:00 y 22:00 (CDMX). Revisar checkout, svc-tienda y el CronJob k6-pedidos."
+      - eval_time: 10h
+        alertname: SinPedidosEnHorario
+        exp_alerts: []
+
+  # Con pedidos entrando no hay alerta aunque sea horario de servicio.
+  - interval: 1m
+    input_series:
+      - series: 'restaurante_pedidos_total{namespace="tienda", service="svc-tienda", pod="t1"}'
+        values: "0+2x40"
+      - series: 'restaurante_pedidos_total{namespace="tienda", service="svc-tienda", pod="t2"}'
+        values: "0+2x40"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: SinPedidosEnHorario
+        exp_alerts: []

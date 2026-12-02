@@ -1,0 +1,53 @@
+# Helm: kube-prometheus-stack 72.9.1 (versión fijada, PROPUESTA §9). Values en monitoring/values/kube-prometheus-stack.yaml
+# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 72.9.1
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/monitoring/values/kube-prometheus-stack.yaml
+    - repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # node-exporter usa hostNetwork/hostPID/hostPath: el namespace necesita
+    # PodSecurity "privileged" (igual que monitoreo-Limpio/monitoring/namespace.yaml).
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+        pod-security.kubernetes.io/audit: privileged
+        pod-security.kubernetes.io/warn: privileged
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  # El Job de admission-webhooks del chart parchea el caBundle de los webhooks
+  # después del sync; sin esto selfHeal lo revierte en bucle.
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle

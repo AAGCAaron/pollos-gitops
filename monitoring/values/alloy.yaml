@@ -1,0 +1,150 @@
+# Grafana Alloy chart 1.16.0 — DaemonSet en monitoring
+# Lo instala Argo CD: apps/monitoring/alloy.yaml (releaseName: alloy)
+# Servicio resultante: http://alloy.monitoring:4318 (OTLP HTTP) y :4317 (gRPC)
+#
+# Reemplaza a Promtail (monitoreo-Limpio/monitoring/promtail/): un solo agente
+# para logs (-> Loki) y trazas OTLP (-> Tempo).
+
+controller:
+  type: daemonset
+
+alloy:
+  # Leer logs vía API de Kubernetes (pods/log); no hace falta montar /var/log.
+  mounts:
+    varlog: false
+    dockercontainers: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  extraPorts:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+      protocol: TCP
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+      protocol: TCP
+  configMap:
+    create: true
+    content: |
+      logging {
+        level  = "info"
+        format = "logfmt"
+      }
+
+      // ── LOGS ──────────────────────────────────────────────────────────────
+      // Cada pod del DaemonSet descubre SOLO los pods de su propio nodo
+      // (el chart inyecta HOSTNAME = spec.nodeName). Sin este filtro cada
+      // instancia leería todo el clúster y Loki recibiría los logs duplicados.
+      discovery.kubernetes "pods" {
+        role = "pod"
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + coalesce(sys.env("HOSTNAME"), constants.hostname)
+        }
+      }
+
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+
+        // service = app.kubernetes.io/name, si no existe la etiqueta "app",
+        // y como último recurso el nombre del contenedor.
+        rule {
+          source_labels = [
+            "__meta_kubernetes_pod_label_app_kubernetes_io_name",
+            "__meta_kubernetes_pod_label_app",
+            "__meta_kubernetes_pod_container_name",
+          ]
+          separator    = ";"
+          regex        = "^;*([^;]+).*$"
+          target_label = "service"
+        }
+      }
+
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pods.output
+        forward_to = [loki.process.pods.receiver]
+      }
+
+      loki.process "pods" {
+        forward_to = [loki.write.default.receiver]
+
+        // Los servicios escriben JSON (pino / winston). Se extrae "level".
+        stage.json {
+          expressions = { level = "level" }
+        }
+
+        // pino emite el nivel numérico por defecto (30, 50...). Se normaliza a
+        // texto para que {level="error"} funcione con cualquier logger.
+        // (El chart pasa este bloque por tpl de Helm: la plantilla Go de
+        // Alloy va envuelta en un raw string de Helm con backticks para que
+        // Helm la deje intacta.)
+        stage.template {
+          source   = "level"
+          template = {{` "{{ $l := ToLower .Value }}{{ if eq $l \"10\" }}trace{{ else if eq $l \"20\" }}debug{{ else if eq $l \"30\" }}info{{ else if eq $l \"40\" }}warn{{ else if eq $l \"50\" }}error{{ else if eq $l \"60\" }}fatal{{ else if eq $l \"warning\" }}warn{{ else }}{{ $l }}{{ end }}" `}}
+        }
+
+        stage.labels {
+          values = { level = "" }
+        }
+
+        // REGLA DE CARDINALIDAD: solo namespace, service y level como etiquetas.
+        // trace_id / span_id se quedan dentro del cuerpo JSON del log.
+        stage.label_keep {
+          values = ["namespace", "service", "level"]
+        }
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+        }
+      }
+
+      // ── TRAZAS ────────────────────────────────────────────────────────────
+      // Los 4 servicios envían OTLP a http://alloy.monitoring:4318
+      // (OTEL_EXPORTER_OTLP_ENDPOINT en sus ConfigMaps).
+      otelcol.receiver.otlp "default" {
+        grpc {
+          endpoint = "0.0.0.0:4317"
+        }
+        http {
+          endpoint = "0.0.0.0:4318"
+        }
+        output {
+          traces = [otelcol.processor.batch.default.input]
+        }
+      }
+
+      otelcol.processor.batch "default" {
+        output {
+          traces = [otelcol.exporter.otlp.tempo.input]
+        }
+      }
+
+      // Cambiar Tempo por Jaeger solo cambia este exportador.
+      otelcol.exporter.otlp "tempo" {
+        client {
+          endpoint = "tempo.monitoring.svc:4317"
+          tls {
+            insecure = true
+          }
+        }
+      }
+
+service:
+  enabled: true
+  type: ClusterIP
+
+serviceMonitor:
+  enabled: false

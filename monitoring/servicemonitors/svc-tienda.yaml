@@ -1,0 +1,29 @@
+# ServiceMonitor de svc-tienda (namespace tienda).
+# Contrato con el Service de tienda/svc-tienda/: etiqueta app.kubernetes.io/name: svc-tienda
+# y puerto con nombre "http". El operador agrega la etiqueta service="svc-tienda"
+# (nombre del Service), que usan las alertas y los dashboards.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: svc-tienda
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: pollos-hermanos
+spec:
+  namespaceSelector:
+    matchNames:
+      - tienda
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: svc-tienda
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        # La app ya emite service="svc-tienda"; Prometheus la renombra a
+        # exported_service al chocar con la etiqueta del target. Se descarta
+        # para dejar una sola etiqueta service.
+        - action: labeldrop
+          regex: exported_service

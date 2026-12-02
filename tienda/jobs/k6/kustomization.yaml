@@ -1,0 +1,32 @@
+# Tráfico sintético con k6 (PROPUESTA §6 y §12).
+# pedido.js es copia de pollos-app/loadtest/pedido.js (ver sync-desde-app.sh).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: tienda
+
+resources:
+  - cronjob-k6-pedidos.yaml
+  - cronjob-k6-seguimiento.yaml
+  - cronjob-k6-navegacion.yaml
+
+# Con sufijo hash: un cambio en el script o en la config actualiza los CronJobs.
+configMapGenerator:
+  - name: k6-script
+    files:
+      - pedido.js
+  - name: k6-config
+    literals:
+      - MEDUSA_URL=http://svc-tienda.tienda:9000
+      - FRONTEND_URL=http://frontend.tienda:8000
+      - PEDIDO_PATH=/pedido/{id}
+      - PATHS=/,/store
+      - SHIPPING_OPTION=Para llevar
+      # No es secreto (va al navegador). La imprime el Job medusa-seed;
+      # debe coincidir con MEDUSA_PUBLISHABLE_KEY del ConfigMap del frontend.
+      - PUBLISHABLE_KEY=REEMPLAZAR_PUBLISHABLE_KEY
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: pollos-hermanos
+      app.kubernetes.io/component: loadtest

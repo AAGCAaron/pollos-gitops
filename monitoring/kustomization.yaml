@@ -1,0 +1,41 @@
+# monitoring-config: recursos propios del equipo sobre kube-prometheus-stack.
+# Lo sincroniza Argo CD: apps/monitoring/monitoring-config.yaml
+#
+# Fuera de esta kustomization (a propósito):
+#   - values/          -> los leen las Applications Helm, no Kustomize.
+#   - base-referencia/ -> manifiestos de clase solo como referencia de lectura.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monitoring
+
+resources:
+  - servicemonitors/frontend.yaml
+  - servicemonitors/svc-tienda.yaml
+  - servicemonitors/svc-cocina.yaml
+  - servicemonitors/svc-lealtad.yaml
+  - scrapeconfig-nfs.yaml
+  - prometheusrules/alertas-pollos.yaml
+  - alertmanagerconfig/telegram.yaml
+
+# Dashboards: el sidecar de Grafana carga todo ConfigMap con
+# grafana_dashboard: "1". Sin sufijo hash: el sidecar los recarga solo y así
+# los nombres quedan estables.
+configMapGenerator:
+  - name: dashboard-pollos-infraestructura
+    files:
+      - dashboards/infraestructura.json
+  - name: dashboard-pollos-aplicacion
+    files:
+      - dashboards/aplicacion.json
+  - name: dashboard-pollos-negocio
+    files:
+      - dashboards/negocio.json
+
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/part-of: pollos-hermanos
+  annotations:
+    grafana_folder: Los Pollos Hermanos

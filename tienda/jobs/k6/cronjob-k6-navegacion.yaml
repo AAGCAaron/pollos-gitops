@@ -1,0 +1,73 @@
+# Prueba del HPA del frontend (suspendido; solo se lanza a mano):
+#   kubectl create job --from=cronjob/k6-navegacion hpa-k6 -n tienda
+# Rampa a 50 usuarios virtuales sobre las páginas del frontend durante 5 min;
+# el HPA debe escalar de 2 a 5 réplicas al superar 60% de CPU.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: k6-navegacion
+spec:
+  schedule: "0 0 1 1 *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 60
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: k6-navegacion
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12345
+            runAsGroup: 12345
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: k6
+              image: grafana/k6:0.54.0
+              args: ["run", "--no-color", "/scripts/pedido.js"]
+              envFrom:
+                - configMapRef:
+                    name: k6-config
+              env:
+                - name: MODE
+                  value: "navegacion"
+                - name: VUS
+                  value: "50"
+                - name: DURATION
+                  value: "5m"
+                - name: ITERATIONS
+                  value: "0"
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: script
+              configMap:
+                name: k6-script
+            - name: tmp
+              emptyDir: {}

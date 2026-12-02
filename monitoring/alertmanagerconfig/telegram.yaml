@@ -1,0 +1,47 @@
+# Receptor de Telegram para las 6 alertas del equipo (etiqueta equipo=pollos).
+#
+# Requisitos:
+#   - Secret "telegram-bot" (key: token) en monitoring, creado desde el
+#     SealedSecret sealed-secrets/monitoring/telegram-bot.yaml.
+#   - kube-prometheus-stack con alertmanagerConfigMatcherStrategy.type: None
+#     (monitoring/values/kube-prometheus-stack.yaml) para que también se
+#     enruten las alertas de nodo, que no pertenecen al namespace monitoring.
+#
+# PENDIENTE: reemplazar chatID por el ID real del grupo (número negativo que
+# devuelve https://api.telegram.org/bot<TOKEN>/getUpdates). El chatID no es
+# secreto; el token sí.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: telegram-pollos
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: pollos-hermanos
+spec:
+  route:
+    receiver: telegram
+    groupBy: ["alertname", "namespace", "service"]
+    groupWait: 10s
+    groupInterval: 1m
+    repeatInterval: 1h
+    matchers:
+      - name: equipo
+        value: pollos
+        matchType: "="
+  receivers:
+    - name: telegram
+      telegramConfigs:
+        - botToken:
+            name: telegram-bot
+            key: token
+          chatID: -1000000000000   # REEMPLAZAR por el chatID del grupo
+          sendResolved: true
+          parseMode: HTML
+          message: |-
+            {{ range .Alerts -}}
+            {{ if eq .Status "firing" }}🔥 <b>[FIRING]</b>{{ else }}✅ <b>[RESOLVED]</b>{{ end }} <b>{{ .Labels.alertname }}</b>
+            Severidad: {{ .Labels.severity }}
+            Namespace: {{ .Labels.namespace }}
+            Servicio: {{ .Labels.service }}
+            Detalle: {{ .Annotations.summary }}
+            {{ end -}}

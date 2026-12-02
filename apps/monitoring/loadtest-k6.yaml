@@ -1,0 +1,28 @@
+# Kustomize: tienda/jobs/k6/ (CronJob k6-pedidos activo en horario de servicio
+# y CronJob k6-estres suspendido para Demo 3 / HPA).
+# PENDIENTE: REEMPLAZAR_ORG en repoURL cuando exista el repo pollos-gitops.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: loadtest-k6
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    targetRevision: main
+    path: tienda/jobs/k6
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tienda
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
