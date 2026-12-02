@@ -12,10 +12,12 @@ pipelines viven en `pollos-app` (**Tekton construye, Argo CD despliega**).
 | Carpeta | Rol | Contenido |
 |---|---|---|
 | `apps/root.yaml` | B | App-of-Apps: el último `kubectl apply` manual |
-| `apps/plataforma/` | B | nfs-provisioner, metrics-server, sealed-secrets-controller, Ingress de Argo CD y Tekton |
+| `apps/plataforma/` | B | nfs-provisioner, metrics-server, sealed-secrets-controller, Tekton, webhook de Argo CD, Ingress de Argo CD y Tekton |
 | `apps/tienda/` | B | Una Application por componente de `tienda/` + secretos |
 | `apps/monitoring/` | C | kube-prometheus-stack, Loki, Tempo, Alloy, monitoring-config, k6 |
 | `infra/argocd/` | B | Instalación de Argo CD v2.14.21 con `timeout.reconciliation: 60s` |
+| `infra/argocd-webhook/` | B | gosmee v0.32.1: webhook de GitHub (pollos-gitops) → smee.io (canal 2) → Argo CD |
+| `infra/tekton/` | B | Instalación de Tekton Pipelines v0.62.9, Triggers v0.29.2 y Dashboard v0.49.0 (las definiciones de CI son del Rol A) |
 | `infra/nfs/` | B | Preparación de la VM NFS y node_exporter 1.8 (manual, por SSH) |
 | `infra/ingress-plataforma/` | B | Ingress de `argocd.` y `tekton.pollos.<IP>.nip.io` |
 | `infra/opcional/` | B | ingress-nginx 4.11.8, solo si el clúster no tiene Ingress controller |
@@ -48,7 +50,11 @@ kubectl apply -f apps/root.yaml
 ./sealed-secrets/generar-secretos-tienda.sh
 git add sealed-secrets && git commit -m "feat(gitops): sealed secrets de tienda" && git push
 
-# 6. Instalar Tekton Pipelines v0.62.9, Triggers v0.29.2 y Dashboard v0.49.0 (Rol A)
+# 6. Webhooks: crear 2 canales en https://smee.io/new
+#    - Canal 1 (Tekton, Rol A): repo pollos-app -> EventListener
+#    - Canal 2 (Argo CD, Rol B): repo pollos-gitops -> REEMPLAZAR_CANAL_ARGOCD
+#      en infra/argocd-webhook/kustomization.yaml (commit + push)
+#    Tekton Pipelines, Triggers y Dashboard ya los instala Argo CD (apps/plataforma/tekton.yaml).
 ```
 
 Desde el paso 4, **todo cambio entra por `git commit` + `git push`**: réplicas,
@@ -59,7 +65,7 @@ configuración, caos (`CHAOS_ERROR_RATE`, `CRASH_ON_START`) y tags de imagen.
 | Wave | Applications |
 |---|---|
 | -5 | `nfs-provisioner`, `metrics-server`, `sealed-secrets-controller` |
-| -4 | `ingress-plataforma` |
+| -4 | `tekton`, `argocd-webhook`, `ingress-plataforma` |
 | -3 | `kube-prometheus-stack`, `loki`, `tempo` (C) |
 | -2 | `secretos`, `secretos-tekton`, `alloy` (C) |
 | -1 | `postgres`, `redis`, `monitoring-config` (C) |
@@ -81,6 +87,7 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
 | `REEMPLAZAR_DOCKERHUB_USER` | `tienda/*/kustomization.yaml` | Usuario de Docker Hub |
 | `REEMPLAZAR_SHA` | `tienda/*/kustomization.yaml` | Lo escribe Tekton en el primer build |
 | `REEMPLAZAR_PUBLISHABLE_KEY` | `tienda/frontend/kustomization.yaml` | La imprime el Job `medusa-seed` |
+| `REEMPLAZAR_CANAL_ARGOCD` | `infra/argocd-webhook/kustomization.yaml` | Canal 2 de smee.io (webhook de pollos-gitops) |
 
 ## Contratos
 
@@ -127,6 +134,8 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
 - Si se usa `infra/opcional/ingress-nginx.yaml`, trae su ServiceMonitor
   (métricas `nginx_ingress_controller_*` de los dashboards). Si el clúster ya
   tenía un Ingress controller, hay que crearle un ServiceMonitor aparte.
+
+Documentación detallada del Rol B: [`pollos-app/docs/rol-b/`](../pollos-app/docs/rol-b/README.md).
 
 ## Pruebas de aceptación del Rol B
 

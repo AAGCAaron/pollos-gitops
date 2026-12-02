@@ -1,0 +1,33 @@
+# gosmee para el webhook de pollos-gitops -> Argo CD (canal 2 de smee.io).
+# PENDIENTE: REEMPLAZAR_ORG en repoURL y REEMPLAZAR_CANAL_ARGOCD en
+# infra/argocd-webhook/kustomization.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-webhook
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/REEMPLAZAR_ORG/pollos-gitops.git
+    targetRevision: main
+    path: infra/argocd-webhook
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

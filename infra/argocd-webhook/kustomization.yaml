@@ -1,0 +1,28 @@
+# Webhook de Argo CD vía smee.io + gosmee (AGENTS.md §9 "Detección rápida de cambios").
+# Lo sincroniza Argo CD: apps/plataforma/argocd-webhook.yaml
+#
+# Pasos (una vez):
+#   1. Crear un canal nuevo en https://smee.io/new (distinto al de Tekton).
+#   2. Poner su URL en SMEE_URL (abajo) y hacer commit + push.
+#   3. En GitHub, repo pollos-gitops -> Settings -> Webhooks -> Add webhook:
+#        Payload URL:  la URL del canal de smee.io
+#        Content type: application/json
+#        Events:       Just the push event
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: argocd
+
+resources:
+  - deployment.yaml
+
+configMapGenerator:
+  - name: gosmee-argocd-config
+    literals:
+      # PENDIENTE: canal 2 de smee.io (no es secreto, pero no lo compartas fuera del equipo).
+      - SMEE_URL=https://smee.io/REEMPLAZAR_CANAL_ARGOCD
+      - TARGET_URL=http://argocd-server.argocd.svc.cluster.local/api/webhook
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: pollos-hermanos

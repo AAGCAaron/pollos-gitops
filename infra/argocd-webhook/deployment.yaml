@@ -1,0 +1,76 @@
+# gosmee: túnel del webhook de GitHub (repo pollos-gitops) hacia Argo CD.
+#
+#   GitHub (push en pollos-gitops) -> smee.io (canal 2) -> gosmee -> argocd-server/api/webhook
+#
+# Así Argo CD sincroniza en segundos tras el commit "ci(<servicio>): <SHA>" de
+# Tekton (Demo 1 < 4 min). Respaldo: timeout.reconciliation 60s (infra/argocd).
+#
+# El canal de smee.io de Tekton (canal 1) es del Rol A y va en pollos-app/tekton/.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gosmee-argocd
+  labels:
+    app.kubernetes.io/name: gosmee-argocd
+    app.kubernetes.io/component: webhook
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gosmee-argocd
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gosmee-argocd
+        app.kubernetes.io/component: webhook
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gosmee
+          image: ghcr.io/chmouel/gosmee:v0.32.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - client
+            - --output
+            - json
+            - --health-port
+            - "8081"
+            - $(SMEE_URL)
+            - $(TARGET_URL)
+          envFrom:
+            - configMapRef:
+                name: gosmee-argocd-config
+          ports:
+            - name: health
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

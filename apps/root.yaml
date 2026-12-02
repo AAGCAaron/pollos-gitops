@@ -8,7 +8,7 @@
 #
 # Orden de creación (sync-wave de cada Application):
 #   -5  plataforma: nfs-provisioner, metrics-server, sealed-secrets-controller
-#   -4  ingress-plataforma (Argo CD y Tekton Dashboard)
+#   -4  tekton, argocd-webhook (gosmee), ingress-plataforma
 #   -3  kube-prometheus-stack, loki, tempo                 (Rol C)
 #   -2  secretos, secretos-tekton (SealedSecrets) · alloy  (Rol C)
 #   -1  postgres, redis · monitoring-config                (Rol C)
