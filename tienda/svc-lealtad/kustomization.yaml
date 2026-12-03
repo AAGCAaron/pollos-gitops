@@ -1,7 +1,7 @@
 # svc-lealtad — lo sincroniza Argo CD: apps/tienda/svc-lealtad.yaml (wave 2)
 #
 # Tekton (update-gitops):
-#   kustomize edit set image pollos-svc-lealtad=docker.io/<dockerhub-user>/pollos-svc-lealtad:<SHA>
+#   reemplaza con sed solo el newTag de pollos-svc-lealtad (no reescribe el archivo)
 #
 # Secret "svc-lealtad-secretos" (DATABASE_URL con el usuario lealtad):
 # SealedSecret en sealed-secrets/tienda/ (wave -2).

@@ -105,9 +105,9 @@ los CORS de `svc-tienda`, `BASE_URL` del frontend, `infra/ingress-plataforma/*` 
 
 ### Para el Rol A (imágenes)
 
-- Imagen `docker.io/<dockerhub-user>/pollos-<servicio>:<SHA>`. Tekton actualiza el
-  bloque `images` de `tienda/<servicio>/kustomization.yaml` con
-  `kustomize edit set image pollos-<servicio>=docker.io/<user>/pollos-<servicio>:<SHA>`.
+- Imagen `docker.io/agcaaron/pollos-<servicio>:<SHA>`. Tekton cambia solo el
+  `newTag` del bloque `images` de `tienda/<servicio>/kustomization.yaml` (con
+  `sed`: `kustomize edit set image` reescribe el archivo y mueve los comentarios).
 - Usuario no root **UID 1000** (`node` de `node:22-alpine`): los Deployments
   usan `runAsNonRoot` + `runAsUser: 1000`.
 - Escuchar en `$PORT`: 8000 (frontend), 9000 (svc-tienda), 3000 (cocina, lealtad).

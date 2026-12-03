@@ -1,7 +1,7 @@
 # svc-cocina — lo sincroniza Argo CD: apps/tienda/svc-cocina.yaml (wave 2)
 #
 # Tekton (update-gitops):
-#   kustomize edit set image pollos-svc-cocina=docker.io/<dockerhub-user>/pollos-svc-cocina:<SHA>
+#   reemplaza con sed solo el newTag de pollos-svc-cocina (no reescribe el archivo)
 #
 # Secret "svc-cocina-secretos" (DATABASE_URL con el usuario cocina):
 # SealedSecret en sealed-secrets/tienda/ (wave -2).
@@ -11,32 +11,32 @@ kind: Kustomization
 namespace: tienda
 
 resources:
-- service.yaml
-- deployment.yaml
+  - service.yaml
+  - deployment.yaml
 
 # Con sufijo hash: cambiar CHAOS_ERROR_RATE genera un ConfigMap nuevo y
 # reinicia los pods solos (Demo 3).
-      # Demo 3: "0.3" = 30 % de 500 en GET /comandas/:orderId. Normal: "0".
-      # Plan B de la Demo 3: "true" = falla fatal al arrancar. Normal: "false".
 configMapGenerator:
-- literals:
-  - NODE_ENV=production
-  - PORT=3000
-  - DATABASE_SCHEMA=cocina
-  - CHAOS_ERROR_RATE=0
-  - CRASH_ON_START=false
-  - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring:4318
-  - OTEL_SERVICE_NAME=svc-cocina
-  name: svc-cocina-config
-  options:
-    annotations:
-      argocd.argoproj.io/sync-wave: "-2"
+  - name: svc-cocina-config
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+    literals:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_SCHEMA=cocina
+      # Demo 3: "0.3" = 30 % de 500 en GET /comandas/:orderId. Normal: "0".
+      - CHAOS_ERROR_RATE=0
+      # Plan B de la Demo 3: "true" = falla fatal al arrancar. Normal: "false".
+      - CRASH_ON_START=false
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring:4318
+      - OTEL_SERVICE_NAME=svc-cocina
 
 images:
-- name: pollos-svc-cocina
-  newName: docker.io/agcaaron/pollos-svc-cocina
-  newTag: 3a7b2cee516b3d21d0aa1331192e897f70333223
+  - name: pollos-svc-cocina
+    newName: docker.io/agcaaron/pollos-svc-cocina
+    newTag: 3a7b2cee516b3d21d0aa1331192e897f70333223
 
 labels:
-- pairs:
-    app.kubernetes.io/part-of: pollos-hermanos
+  - pairs:
+      app.kubernetes.io/part-of: pollos-hermanos
