@@ -20,7 +20,7 @@ for n in $(kubectl get nodes -o name); do
   [[ -z "${presion// /}" ]] || mal "${n#*/}: $presion"
 done
 
-info "Memoria asignable (requests del stack completo: ~10–12 GiB, docs/rol-b/04)"
+info "Memoria asignable (requests del stack: ~5.8 GiB normal, ~8.3 GiB en picos; README.md)"
 TOTAL_KI=0
 while read -r nombre mem taint; do
   ki="${mem%Ki}"
@@ -32,8 +32,8 @@ while read -r nombre mem taint; do
   fi
 done < <(kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name} {.status.allocatable.memory} {.spec.taints[*].key}{"\n"}{end}')
 TOTAL_GI=$((TOTAL_KI / 1024 / 1024))
-(( TOTAL_GI >= 10 )) && ok "Workers: ~${TOTAL_GI} GiB" \
-  || aviso "Workers: ~${TOTAL_GI} GiB. No alcanza para los requests: bájalos o dale más RAM a los workers"
+(( TOTAL_GI >= 9 )) && ok "Workers: ~${TOTAL_GI} GiB (alcanza; mide el consumo real con kubectl top)" \
+  || aviso "Workers: ~${TOTAL_GI} GiB. No alcanza para los picos: bájale requests o dale más RAM a los workers"
 
 info "StorageClass"
 DEFAULTS="$(kubectl get sc -o jsonpath='{range .items[?(@.metadata.annotations.storageclass\.kubernetes\.io/is-default-class=="true")]}{.metadata.name} {end}')"

@@ -15,7 +15,7 @@ requiere IFACE PREFIJO MASTER_NOMBRE MASTER_IP WORKER1_NOMBRE WORKER1_IP WORKER2
 CON="$(nmcli -g GENERAL.CONNECTION device show "$IFACE" 2>/dev/null || true)"
 [[ -n "$CON" ]] || falla "No hay conexión de NetworkManager activa en $IFACE"
 
-ACTUAL="$(ip -4 -o addr show "$IFACE" | awk '{print $4}' | cut -d/ -f1 | head -1)"
+ACTUAL="$(ip -4 -o addr show "$IFACE" | awk 'NR==1 {print $4}' | cut -d/ -f1)"
 IP="${1:-$ACTUAL}"
 [[ -n "$IP" ]] || falla "$IFACE no tiene IP; pásala como argumento"
 
