@@ -8,7 +8,7 @@
 # actualiza Tekton en el bloque "images" de este archivo.
 #
 # Tekton (update-gitops):
-#   kustomize edit set image pollos-svc-tienda=docker.io/<dockerhub-user>/pollos-svc-tienda:<SHA>
+#   reemplaza con sed solo el newTag de pollos-svc-tienda (no reescribe el archivo)
 #   commit "ci(svc-tienda): <SHA>"
 #
 # Secret "svc-tienda-secretos" (JWT_SECRET, COOKIE_SECRET, DATABASE_URL):

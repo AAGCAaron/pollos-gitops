@@ -1,7 +1,7 @@
 # frontend — lo sincroniza Argo CD: apps/tienda/frontend.yaml (wave 2)
 #
 # Tekton (update-gitops):
-#   kustomize edit set image pollos-frontend=docker.io/<dockerhub-user>/pollos-frontend:<SHA>
+#   reemplaza con sed solo el newTag de pollos-frontend (no reescribe el archivo)
 #   commit "ci(frontend): <SHA>"
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
