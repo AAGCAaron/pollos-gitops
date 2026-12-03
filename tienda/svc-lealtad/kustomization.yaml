@@ -31,7 +31,7 @@ configMapGenerator:
 
 images:
   - name: pollos-svc-lealtad
-    newName: docker.io/REEMPLAZAR_DOCKERHUB_USER/pollos-svc-lealtad
+    newName: docker.io/agcaaron/pollos-svc-lealtad
     newTag: REEMPLAZAR_SHA
 
 labels:

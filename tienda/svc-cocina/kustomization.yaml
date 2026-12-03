@@ -34,7 +34,7 @@ configMapGenerator:
 
 images:
   - name: pollos-svc-cocina
-    newName: docker.io/REEMPLAZAR_DOCKERHUB_USER/pollos-svc-cocina
+    newName: docker.io/agcaaron/pollos-svc-cocina
     newTag: REEMPLAZAR_SHA
 
 labels:
