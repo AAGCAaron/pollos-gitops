@@ -16,6 +16,10 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
+    # El webhook mutante de Tekton añade defaults (type: string, kind:
+    # ClusterInterceptor, namespaceSelector: {}...). Con el diff del cliente
+    # Argo CD los ve como diferencia y la app queda OutOfSync para siempre.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true,IncludeMutationWebhook=true
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
