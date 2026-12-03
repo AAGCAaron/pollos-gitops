@@ -118,7 +118,7 @@ los CORS de `svc-tienda`, `BASE_URL` del frontend, `infra/ingress-plataforma/*` 
   escribir en disco.
 - Frontend: salida `standalone` en `/app`; `.next/cache` se monta como volumen.
 - Medusa: la imagen debe correr `npx medusa db:migrate --execute-all-links` y
-  `npx medusa exec ./src/scripts/seed.ts` (Jobs). Usar `DATABASE_SCHEMA`
+  `npx medusa exec ./src/scripts/seed.js` (Jobs). Usar `DATABASE_SCHEMA`
   (`medusa`) como `databaseSchema` en `medusa-config`; el usuario `medusa` no
   tiene permisos en `public`.
 - Variables que reciben: ver `configMapGenerator` de cada `tienda/<servicio>/kustomization.yaml`

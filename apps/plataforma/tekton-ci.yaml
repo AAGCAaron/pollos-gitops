@@ -1,0 +1,45 @@
+# Definiciones de CI del Rol A (repo Restaurante, Proyecto/pollos-app/tekton/):
+# Tasks, Pipeline build-servicio, Triggers CEL, EventListener y gosmee.
+#
+# Argo CD las lee del repo de la aplicación porque después de root.yaml no hay
+# kubectl apply manual. No hay bucle: Tekton nunca hace commit en Restaurante,
+# solo en pollos-gitops (AGENTS.md §2.1).
+#
+# Se excluye pipelinerun-manual.yaml: usa generateName, así que Argo CD lanzaría
+# un build nuevo en cada sync. Ese archivo se usa a mano (kubectl create).
+#
+# Wave -1: después de Tekton (-4) y de los SealedSecrets de tekton-pipelines (-2).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tekton-ci
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/AAGCAaron/Restaurante.git
+    targetRevision: main
+    path: Proyecto/pollos-app/tekton
+    directory:
+      exclude: 'pipelinerun-manual.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tekton-pipelines
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      # Los CRDs de Tekton (Task, Pipeline, EventListener...) llegan en la wave -4.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
