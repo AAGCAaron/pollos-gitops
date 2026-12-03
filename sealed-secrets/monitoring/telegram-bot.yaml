@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: telegram-bot
+  namespace: monitoring
+spec:
+  encryptedData:
+    token: AgALQ7cA/SV6MVfkBHFkfiw+YyG0nzdyPA698ocTYtlljwLat4CWL0OgP4c6uqNKn1FHeAqCSsofxg1jMPpuRotRqAxnLEbplMpf9Zrpf+kdMpvbrbA/RjH4BmjmAdPxiuzVlkmG9pWAsXpjpmwS46CZ1yDjI3Ba9NzDelukNjXF7AaeRLc6cRjcjdurbTo/C9Ny5NVHnugu1NaXMvqE08PFg9jMrEoOMdpgmtPR9PNzyJhaAVYLCw+tYzxnISTsvFdmty9TXr8ZNUOYEWbclH0lmaAJ2netekCuIMGYrvXAnrBMvf7U1soLiahGIYc0HCFaEO5L/Zi/68jHktEmZUdVflgbD9n246XtjtgM3hFHQ3Mlx6ucaBRdvlutdOxnBjbbslOcgQO2/7j03GaSFgYYYk2+crTL0mBaa7NgLhdJLvrcpqKOKMsgxmfdv+D7fo1dZnr+bjV+Dfzez5VUZncQz12OI+cnRRrR5tR+oknLgLInuywaBppalmkPDk3WmwRdcsidbN9mP5E8mIrZOWSbYlvqTcI5gCK/1/+6yODfLkeTHdTNXbLf1f5Nfu6JYDydHiezShVu9GpiKzb9FmPXGxvAqUcAURDo7aeLkY9NgbkrArh+agbkImszw17hB9faFSIwrqeVFP+sYJafzWgIaV+hG6zMSoVRwkfoW/w5gaVLFRFDNS/l5T/JNlYrCxpg1Tw7fLcseGHdxiinyJ1+Xxjw7C8zVi5+dgqHkJtWcfp+aA8xQIyEgKejiyqo
+  template:
+    metadata:
+      name: telegram-bot
+      namespace: monitoring
