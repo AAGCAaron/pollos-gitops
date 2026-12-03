@@ -66,8 +66,12 @@ sellar postgres-credenciales postgres-credenciales.yaml -- \
   --from-literal=COCINA_DB_PASSWORD="$COCINA_PW" \
   --from-literal=LEALTAD_DB_PASSWORD="$LEALTAD_PW"
 
+# sslmode=disable es obligatorio para Medusa: si el host no es localhost y la
+# URL no lo trae, activa SSL por su cuenta. El Postgres del clúster no tiene SSL,
+# Medusa se traga el error y db:migrate muere con "Timeout acquiring a
+# connection". svc-cocina y svc-lealtad usan pg directo, que no hace eso.
 sellar svc-tienda-secretos svc-tienda-secretos.yaml -- \
-  --from-literal=DATABASE_URL="postgres://medusa:${MEDUSA_PW}@${DB_HOST}/${DB}" \
+  --from-literal=DATABASE_URL="postgres://medusa:${MEDUSA_PW}@${DB_HOST}/${DB}?sslmode=disable" \
   --from-literal=JWT_SECRET="$(hex 32)" \
   --from-literal=COOKIE_SECRET="$(hex 32)"
 
