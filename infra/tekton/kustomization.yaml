@@ -20,3 +20,17 @@ resources:
   # responde 403 (Container Registry cerrado). v0.51.0 es la primera en ghcr.io
   # y sus notas la prueban con Pipelines v0.62.x LTS y Triggers v0.29.
   - https://storage.googleapis.com/tekton-releases/dashboard/previous/v0.51.0/release-full.yaml
+
+# El release de Pipelines marca el namespace con PodSecurity "restricted", pero
+# los PipelineRuns corren aquí y no lo cumplen: los init containers de Tekton y
+# el affinity assistant no declaran securityContext, y Kaniko necesita ser root
+# para armar la imagen. "baseline" sigue prohibiendo contenedores privilegiados,
+# hostPath y hostNetwork, que es lo que importa para Kaniko sin privilegios.
+patches:
+  - target:
+      kind: Namespace
+      name: tekton-pipelines
+    patch: |-
+      - op: replace
+        path: /metadata/labels/pod-security.kubernetes.io~1enforce
+        value: baseline
