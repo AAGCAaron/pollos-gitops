@@ -1,4 +1,4 @@
-# Tekton Dashboard v0.49.0 (punto extra): http://tekton.pollos.<IP>.nip.io
+# Tekton Dashboard v0.51.0 (punto extra): http://tekton.pollos.<IP>.nip.io
 # El Service "tekton-dashboard" (puerto 9097) lo crea la instalación de Tekton
 # Dashboard en tekton-pipelines. Hasta que exista, el Ingress responde 503.
 apiVersion: networking.k8s.io/v1

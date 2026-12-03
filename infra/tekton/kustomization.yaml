@@ -16,4 +16,7 @@ resources:
   - https://storage.googleapis.com/tekton-releases/pipeline/previous/v0.62.9/release.yaml
   - https://storage.googleapis.com/tekton-releases/triggers/previous/v0.29.2/release.yaml
   - https://storage.googleapis.com/tekton-releases/triggers/previous/v0.29.2/interceptors.yaml
-  - https://storage.googleapis.com/tekton-releases/dashboard/previous/v0.49.0/release-full.yaml
+  # Dashboard v0.51.0 y no v0.49.0: la imagen de v0.49.0 vive en gcr.io, que ya
+  # responde 403 (Container Registry cerrado). v0.51.0 es la primera en ghcr.io
+  # y sus notas la prueban con Pipelines v0.62.x LTS y Triggers v0.29.
+  - https://storage.googleapis.com/tekton-releases/dashboard/previous/v0.51.0/release-full.yaml
