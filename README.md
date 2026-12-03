@@ -21,7 +21,7 @@ pipelines viven en `pollos-app` (**Tekton construye, Argo CD despliega**).
 | `infra/cluster/` | B | Scripts de las VMs: IPs estáticas, discos, tercer nodo (clon), NFS en el master, limpieza de la clase y verificación |
 | `infra/nfs/` | B | Preparación de la VM NFS y node_exporter 1.8 (manual, por SSH) |
 | `infra/ingress-plataforma/` | B | Ingress de `argocd.` y `tekton.pollos.<IP>.nip.io` |
-| `infra/opcional/` | B | ingress-nginx 4.11.8, solo si el clúster no tiene Ingress controller |
+| `apps/plataforma/ingress-nginx.yaml` | B | ingress-nginx 4.11.8 (el clúster no trae Ingress controller) |
 | `tienda/` | B | postgres, redis, svc-tienda (+ Jobs), svc-cocina, svc-lealtad, frontend (+ HPA), `ingress.yaml` |
 | `tienda/jobs/k6/` | C | CronJobs de k6 |
 | `monitoring/` | C | ServiceMonitors, alertas, Telegram, dashboards, values de Helm |
@@ -33,11 +33,11 @@ pipelines viven en `pollos-app` (**Tekton construye, Argo CD despliega**).
 # 0. Clúster: 3 nodos Ready -> infra/cluster/README.md (termina con ./verificar.sh)
 kubectl get nodes -o wide
 
-# 1. VM NFS: export + node_exporter  -> infra/nfs/README.md
+# 1. NFS: en el master con infra/cluster/master-nfs.sh (o VM aparte: infra/nfs/README.md)
 #    Si el clúster ya tiene otra StorageClass default, quitarle la marca.
 
-# 2. Ingress controller: si "kubectl get ingressclass" está vacío,
-#    mover infra/opcional/ingress-nginx.yaml a apps/plataforma/ antes del paso 4.
+# 2. Ingress controller: ingress-nginx ya está en apps/plataforma/ (el clúster
+#    no trae ninguno). Si otro clúster ya tiene uno, quitar ese archivo.
 
 # 3. Argo CD v2.14.21
 kubectl create namespace argocd
@@ -82,12 +82,14 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
 
 | Marcador | Archivos | Valor |
 |---|---|---|
-| `REEMPLAZAR_IP` | `tienda/ingress.yaml`, `tienda/svc-tienda/kustomization.yaml` (CORS), `tienda/frontend/kustomization.yaml`, `infra/ingress-plataforma/*` | IP del nodo con el Ingress controller |
-| `REEMPLAZAR_IP_NFS` | `apps/plataforma/nfs-provisioner.yaml`, `monitoring/scrapeconfig-nfs.yaml` | IP del servidor NFS (la misma en ambos) |
 | `REEMPLAZAR_DOCKERHUB_USER` | `tienda/*/kustomization.yaml` | Usuario de Docker Hub |
 | `REEMPLAZAR_SHA` | `tienda/*/kustomization.yaml` | Lo escribe Tekton en el primer build |
 | `REEMPLAZAR_PUBLISHABLE_KEY` | `tienda/frontend/kustomization.yaml` | La imprime el Job `medusa-seed` |
 | `REEMPLAZAR_CANAL_ARGOCD` | `infra/argocd-webhook/kustomization.yaml` | Canal 2 de smee.io (webhook de pollos-gitops) |
+
+Ya llenos: el NFS usa el hostname `k8s-master` (sin IP en Git) y `nip.io` apunta a
+`k8s-worker1` (`192.168.56.101`, red host-only de VirtualBox) en `tienda/ingress.yaml`,
+los CORS de `svc-tienda`, `BASE_URL` del frontend, `infra/ingress-plataforma/*` y Grafana.
 
 ## Contratos
 
@@ -115,7 +117,7 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
 - `svc-cocina` y `svc-lealtad` corren con `readOnlyRootFilesystem: true`: no
   escribir en disco.
 - Frontend: salida `standalone` en `/app`; `.next/cache` se monta como volumen.
-- Medusa: la imagen debe correr `npx medusa db:migrate` y
+- Medusa: la imagen debe correr `npx medusa db:migrate --execute-all-links` y
   `npx medusa exec ./src/scripts/seed.ts` (Jobs). Usar `DATABASE_SCHEMA`
   (`medusa`) como `databaseSchema` en `medusa-config`; el usuario `medusa` no
   tiene permisos en `public`.
@@ -129,9 +131,9 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
   `OTEL_SERVICE_NAME=<servicio>` en cada servicio ✅
 - `apps/root.yaml` con `directory.recurse: true` ✅
 - `sealed-secrets/monitoring/` incluido en la Application `secretos` (wave -2) ✅
-- IP del Ingress e IP de la VM NFS (con node_exporter 1.8 en el puerto 9100):
-  pendientes hasta tener el clúster.
-- Si se usa `infra/opcional/ingress-nginx.yaml`, trae su ServiceMonitor
+- IP del Ingress (`k8s-worker1`) y NFS en el master (`k8s-master`, medido por el
+  node-exporter del chart) ✅
+- `apps/plataforma/ingress-nginx.yaml` trae su ServiceMonitor
   (métricas `nginx_ingress_controller_*` de los dashboards). Si el clúster ya
   tenía un Ingress controller, hay que crearle un ServiceMonitor aparte.
 

@@ -29,6 +29,14 @@ CREATE ROLE lealtad LOGIN PASSWORD :'lealtad_pw';
 
 GRANT CONNECT, TEMPORARY ON DATABASE :"db" TO medusa, cocina, lealtad;
 
+-- Medusa necesita CREATE sobre la BASE, no solo sobre su esquema: el paso que
+-- crea las tablas de enlace (region_payment_provider, product_sales_channel...)
+-- ejecuta antes un CREATE SCHEMA IF NOT EXISTS. Sin este permiso falla en
+-- silencio y el error aparece al sembrar:
+--   relation "medusa.region_payment_provider" does not exist
+-- Misma regla que pollos-app/dev/initdb/01-esquemas.sh (compose local).
+GRANT CREATE ON DATABASE :"db" TO medusa;
+
 -- Cada esquema pertenece a su usuario: puede crear y migrar sus tablas,
 -- pero no ve ni toca los esquemas de los demás.
 CREATE SCHEMA medusa  AUTHORIZATION medusa;

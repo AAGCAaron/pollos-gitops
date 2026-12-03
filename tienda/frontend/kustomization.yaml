@@ -29,7 +29,7 @@ configMapGenerator:
       # debe ser igual a PUBLISHABLE_KEY de tienda/jobs/k6 (Rol C).
       - MEDUSA_PUBLISHABLE_KEY=REEMPLAZAR_PUBLISHABLE_KEY
       - COCINA_URL=http://svc-cocina.tienda:3000
-      - BASE_URL=http://pollos.REEMPLAZAR_IP.nip.io
+      - BASE_URL=http://pollos.192.168.56.101.nip.io
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring:4318
       - OTEL_SERVICE_NAME=frontend
       - NEXT_TELEMETRY_DISABLED=1

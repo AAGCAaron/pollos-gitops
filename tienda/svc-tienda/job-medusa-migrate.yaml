@@ -2,8 +2,8 @@
 # Corre en cada sync ANTES de que arranquen svc-tienda y svc-tienda-worker (wave 1).
 # BeforeHookCreation: borra el Job anterior antes de crear el nuevo.
 #
-# Contrato con Rol A: la imagen debe poder ejecutar "npx medusa db:migrate"
-# desde su WORKDIR.
+# Contrato con Rol A: la imagen debe poder ejecutar "npx medusa db:migrate
+# --execute-all-links" desde su WORKDIR.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -35,7 +35,9 @@ spec:
         - name: medusa-migrate
           image: pollos-svc-tienda
           imagePullPolicy: IfNotPresent
-          command: ["npx", "medusa", "db:migrate"]
+          # --execute-all-links: crea también las tablas de enlace (sin él el seed
+          # falla con relation "medusa.region_payment_provider" does not exist).
+          command: ["npx", "medusa", "db:migrate", "--execute-all-links"]
           env:
             - name: OTEL_SERVICE_NAME
               value: medusa-migrate

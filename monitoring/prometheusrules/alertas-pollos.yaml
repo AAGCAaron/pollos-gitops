@@ -99,8 +99,8 @@ spec:
             summary: "El nodo {{ $labels.node }} no está Ready"
             description: "kubelet del nodo {{ $labels.node }} lleva más de 2 min sin reportar Ready."
 
-        # Incluye los nodos del clúster (node-exporter del chart) y la VM del
-        # servidor NFS (scrapeconfig-nfs.yaml). Se excluyen los montajes NFS
+        # Incluye los nodos del clúster (node-exporter del chart), entre ellos
+        # k8s-master, que es el servidor NFS. Se excluyen los montajes NFS
         # que ven los nodos (son el mismo disco del servidor NFS) y los
         # sistemas de archivos virtuales.
         - alert: DiscoArriba80

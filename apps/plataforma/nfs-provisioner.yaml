@@ -6,7 +6,7 @@
 # hay que quitarle la anotación de default ANTES del primer sync:
 #   kubectl annotate storageclass nfs-csi storageclass.kubernetes.io/is-default-class-
 #
-# PENDIENTE: REEMPLAZAR_IP_NFS (IP de la VM del servidor NFS).
+# El servidor NFS es el master (infra/cluster/master-nfs.sh).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -26,7 +26,9 @@ spec:
       releaseName: nfs-provisioner
       valuesObject:
         nfs:
-          server: REEMPLAZAR_IP_NFS
+          # Hostname, no IP: el montaje lo hace el kubelet de cada nodo y
+          # /etc/hosts de los 3 nodos ya resuelve k8s-master (nodo-ip-estatica.sh).
+          server: k8s-master
           # Export con: rw,sync,no_subtree_check,no_root_squash (ver infra/nfs/README.md)
           path: /srv/nfs/k8s-storage
           mountOptions:

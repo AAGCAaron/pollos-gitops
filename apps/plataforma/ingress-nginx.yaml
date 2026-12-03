@@ -1,8 +1,7 @@
-# OPCIONAL — ingress-nginx 4.11.8 (controller 1.11.8).
+# ingress-nginx 4.11.8 (controller 1.11.8).
 #
-# Solo si el clúster de clase NO tiene Ingress controller
-# ("kubectl get ingressclass" vacío). Para activarlo, mover este archivo a
-# apps/plataforma/ y hacer commit + push: Argo CD lo instala solo.
+# El clúster no trae Ingress controller ("kubectl get ingressclass" vacío),
+# así que Argo CD lo instala.
 #
 # Corre como DaemonSet con hostPort 80/443 para que http://<IP-del-nodo>
 # responda directo y funcione nip.io sin LoadBalancer.

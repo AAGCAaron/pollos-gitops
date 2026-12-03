@@ -65,7 +65,7 @@ info "Siguiente pieza"
 if kubectl get ingressclass --no-headers 2>/dev/null | grep -q .; then
   ok "Hay IngressClass: $(kubectl get ingressclass -o name | sed 's#.*/##' | paste -sd' ')"
 else
-  aviso "Sin Ingress controller: mueve infra/opcional/ingress-nginx.yaml a apps/plataforma/ antes de root.yaml"
+  aviso "Sin IngressClass todavía: la crea ingress-nginx (apps/plataforma/) al sincronizar root.yaml"
 fi
 if kubectl get ns argocd >/dev/null 2>&1; then
   ok "Argo CD ya instalado"
