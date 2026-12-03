@@ -40,10 +40,22 @@ No son parte de GitOps: preparan las máquinas, que no son recursos de Kubernete
 | worker 2 | 5 GB | 3 | |
 | **Total** | **13 GB** | | Quedan ~3 GB para Windows |
 
-Los workers suman ~9 GiB asignables y los requests del stack completo son
-~10–12 GiB ([docs/rol-b/04](https://github.com/AAGCAaron/Restaurante/blob/main/Proyecto/pollos-app/docs/rol-b/04-validacion-y-pendientes.md)).
-**Pendiente:** bajar requests (réplicas de 2 → 1 fuera de la demo, Loki/Tempo/Prometheus)
-o quitar el taint del master. `verificar.sh` avisa si no alcanza.
+Los workers suman ~9.4 GiB asignables. Requests de memoria de los manifiestos
+de este repo (con las cachés memcached de Loki apagadas):
+
+| Bloque | Requests |
+|---|---|
+| `tienda` (réplicas de la demo) | ~2.9 GiB |
+| `monitoring` | ~2.3 GiB |
+| Plataforma (ingress-nginx, metrics-server, sealed-secrets, nfs-provisioner, webhook) | ~0.3 GiB |
+| `kube-system` | ~0.3 GiB |
+| **Normal** | **~5.8 GiB** |
+| Picos: Kaniko 1.5 GiB + Jobs de Medusa + CronJobs de k6 | hasta ~8.3 GiB |
+
+Caben sin bajar requests ni quitar el taint del master. El riesgo es el consumo
+real: Argo CD y Tekton se instalan sin requests (Argo CD usa ~0.6–1 GiB).
+Después de desplegar, medir con `kubectl top pods -A` y ajustar sólo lo que
+sobre o falte. `verificar.sh` avisa si los workers bajan de 9 GiB.
 
 ## Paso a paso
 

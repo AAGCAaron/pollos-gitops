@@ -14,7 +14,9 @@ source "$(dirname "$0")/lib.sh"
 requiere VAR_GB
 
 info "Disco"
-PV="$(pvs --noheadings -o pv_name | head -1 | xargs)"
+# awk y no head -1: head cierra el pipe antes de que pvs termine y, con
+# pipefail, el SIGPIPE (código 141) corta el script sin mensaje.
+PV="$(pvs --noheadings -o pv_name | awk 'NR==1' | xargs)"
 [[ -n "$PV" ]] || falla "No encontré un volumen físico LVM"
 VG="$(pvs --noheadings -o vg_name "$PV" | xargs)"
 PARTNUM="$(cat "/sys/class/block/$(basename "$PV")/partition")"
