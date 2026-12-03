@@ -33,7 +33,13 @@ command -v kubeseal >/dev/null || { echo "Falta kubeseal" >&2; exit 1; }
 command -v kubectl  >/dev/null || { echo "Falta kubectl"  >&2; exit 1; }
 mkdir -p "$DIR"
 
-pw() { openssl rand -hex 24; }
+# hex <bytes>: aleatorio en hexadecimal. openssl si existe; si no (Rocky
+# mínimo no lo trae), /dev/urandom.
+hex() {
+  if command -v openssl >/dev/null; then openssl rand -hex "$1"
+  else od -An -vtx1 -N "$1" /dev/urandom | tr -d ' \n'; fi
+}
+pw() { hex 24; }
 
 POSTGRES_PW=$(pw)
 MEDUSA_PW=$(pw)
@@ -62,8 +68,8 @@ sellar postgres-credenciales postgres-credenciales.yaml -- \
 
 sellar svc-tienda-secretos svc-tienda-secretos.yaml -- \
   --from-literal=DATABASE_URL="postgres://medusa:${MEDUSA_PW}@${DB_HOST}/${DB}" \
-  --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
-  --from-literal=COOKIE_SECRET="$(openssl rand -hex 32)"
+  --from-literal=JWT_SECRET="$(hex 32)" \
+  --from-literal=COOKIE_SECRET="$(hex 32)"
 
 sellar svc-cocina-secretos svc-cocina-secretos.yaml -- \
   --from-literal=DATABASE_URL="postgres://cocina:${COCINA_PW}@${DB_HOST}/${DB}"
