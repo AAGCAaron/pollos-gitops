@@ -17,6 +17,13 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: tienda
+  # El API server añade status.phase: Pending a cada volumeClaimTemplate.
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: postgres
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.status
   syncPolicy:
     automated:
       prune: true

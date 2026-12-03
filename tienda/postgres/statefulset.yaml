@@ -85,14 +85,19 @@ spec:
           configMap:
             name: postgres-initdb
             defaultMode: 0755
+  # apiVersion, kind y volumeMode los rellena el API server; se escriben aquí
+  # para que Argo CD no vea diferencia (si no, la app queda OutOfSync).
   volumeClaimTemplates:
-    - metadata:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
         name: data
         labels:
           app.kubernetes.io/name: postgres
       spec:
         accessModes: ["ReadWriteOnce"]
         storageClassName: nfs-client
+        volumeMode: Filesystem
         resources:
           requests:
             storage: 5Gi
