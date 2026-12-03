@@ -39,19 +39,32 @@ solo fija las contraseñas en el primer arranque.
 
 ## Secrets de Tekton (Rol A)
 
+`dockerhub-config` y `github-gitops-token` los pide un script, sin mostrarlos en
+pantalla, y solo escribe los SealedSecret:
+
 ```bash
-kubectl create secret generic dockerhub-config -n tekton-pipelines \
-  --type=kubernetes.io/dockerconfigjson \
-  --from-file=.dockerconfigjson=$HOME/.docker/config.json --dry-run=client -o yaml \
-| kubeseal --cert sealed-secrets/pub-cert.pem --format yaml > sealed-secrets/tekton-pipelines/dockerhub-config.yaml
+ssh -t root@<IP_MASTER> "bash /root/pollos-gitops/sealed-secrets/generar-secretos-tekton.sh"
+scp 'root@<IP_MASTER>:/root/pollos-gitops/sealed-secrets/tekton-pipelines/*.yaml' sealed-secrets/tekton-pipelines/
+```
 
-kubectl create secret generic github-gitops-token -n tekton-pipelines \
-  --from-literal=token='<PAT con escritura SOLO en pollos-gitops>' --dry-run=client -o yaml \
-| kubeseal --cert sealed-secrets/pub-cert.pem --format yaml > sealed-secrets/tekton-pipelines/github-gitops-token.yaml
+Antes de correrlo hay que crear:
 
-kubectl create secret generic github-webhook-secret -n tekton-pipelines \
-  --from-literal=secretToken='<secreto del webhook>' --dry-run=client -o yaml \
-| kubeseal --cert sealed-secrets/pub-cert.pem --format yaml > sealed-secrets/tekton-pipelines/github-webhook-secret.yaml
+- **Docker Hub → Account settings → Personal access tokens:** permiso *Read & Write*.
+- **GitHub → Settings → Developer settings → Fine-grained tokens:** *Only select
+  repositories* = `pollos-gitops`, permiso *Contents: Read and write*. Ningún otro repo.
+
+`github-webhook-secret` (key `secretToken`) es un valor aleatorio que también va
+en el webhook del repo de la aplicación. Se genera, se cifra y se registra en
+GitHub en un solo paso, sin escribirlo en ningún lado:
+
+```bash
+WS=$(openssl rand -hex 32)
+printf '%s' "$WS" | ssh root@<IP_MASTER> 'kubectl create secret generic github-webhook-secret \
+  -n tekton-pipelines --from-file=secretToken=/dev/stdin --dry-run=client -o yaml \
+  | kubeseal --controller-namespace kube-system --controller-name sealed-secrets-controller --format yaml' \
+  > sealed-secrets/tekton-pipelines/github-webhook-secret.yaml
+gh api -X PATCH repos/<owner>/<repo-app>/hooks/<id> -f "config[secret]=$WS"
+unset WS
 ```
 
 Para cifrar **sin acceso al clúster** se usa `pub-cert.pem`, el certificado
