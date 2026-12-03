@@ -29,6 +29,11 @@ spec:
             enabled: true
           service:
             type: ClusterIP
+          # Sin webhook de admisión: sus Jobs hook (admission-create/patch) dejan a
+          # Argo CD esperando para siempre cuando se borran al terminar, antes de
+          # que el controller los vea. Solo validaba objetos Ingress de antemano.
+          admissionWebhooks:
+            enabled: false
           ingressClassResource:
             name: nginx
             default: true
