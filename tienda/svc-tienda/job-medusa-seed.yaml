@@ -8,7 +8,7 @@
 # y a PUBLISHABLE_KEY (tienda/jobs/k6/kustomization.yaml, Rol C).
 #
 # Contrato con Rol A: la imagen debe poder ejecutar
-# "npx medusa exec ./src/scripts/seed.ts" desde su WORKDIR.
+# "npx medusa exec ./src/scripts/seed.js" desde su WORKDIR.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -40,7 +40,8 @@ spec:
         - name: medusa-seed
           image: pollos-svc-tienda
           imagePullPolicy: IfNotPresent
-          command: ["npx", "medusa", "exec", "./src/scripts/seed.ts"]
+          # .js, no .ts: la imagen solo trae .medusa/server (compilado por medusa build).
+          command: ["npx", "medusa", "exec", "./src/scripts/seed.js"]
           env:
             - name: OTEL_SERVICE_NAME
               value: medusa-seed
