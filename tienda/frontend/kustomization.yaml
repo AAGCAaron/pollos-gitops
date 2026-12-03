@@ -36,7 +36,7 @@ configMapGenerator:
 
 images:
   - name: pollos-frontend
-    newName: docker.io/REEMPLAZAR_DOCKERHUB_USER/pollos-frontend
+    newName: docker.io/agcaaron/pollos-frontend
     newTag: REEMPLAZAR_SHA
 
 labels:

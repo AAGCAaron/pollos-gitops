@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: dockerhub-config
+  namespace: tekton-pipelines
+spec:
+  encryptedData:
+    .dockerconfigjson: AgAJV87e81aMhx4abxum/3Clnfij8NPHDu+xJF6UUcAmU1UX1VnnnsBRWMptZmVpeMProvhU0aBqTg2RrGECWVDzkDkWxB9Umsrc9upiU3NBtBs3YPHlbm/gf1X/Rz+iSp8d3csy8wK1UJs7bNQHbLLdmssdSkgDLtEY992pGjHV/1BvcrbjI0qH4nbCKHz+PAcHRyHYRrbkJ53Jz41AMVeBWpWZiRhfuMu1NCLRF0EADsk+CnFBHQ6YI/lhFE//HUpon0Ut0oM/OwoNAh7neHXoziXajKYmivn4Mt+gTKHGIT1F1q1tiEQpE8gl7Z+5A5LI3MeP8GxN4Nj8LS7XbtpyptEQbsNEKcz+qSYKdH5jrMLZPixkBCWZaqsqS48ej/hgFttyUKU9lR/Fgb3Bqm5/OeXLAuQL4LBnDBWtLbA85DiFiDJa0XhVnxBsuapxlj5vd7S5yzQgYLcByZeSyGswFw043rnngl1XwoLOpiAyicHY6DxUoAAIgyArI9C9MJT9yOEahzoJKLv9wfRR1FsyJZouCvVRkbE9riVaOyZHQZaU6NLnzcBv7CDOTzD7hbVh2Z9qSTzX3A2zTu8gYYEsfK6qFpGDnGzba82ROqV1ECVvNwcZl30Cfv8yEx/Dhm/+pHwiwSk8AcFH5uX/LS6CnoEkwHU3Z/OsrYXG0jwK+HpQcLp2kw5Rt6hu4VQIZyp1UuTXL3XMVMPNTo9bu5ZJxKAKc7q2LB78wz5ePuofZxj7DtKAnR9T6SyHOJGQCwu3yFa2DeBM46cTTCnvjs1KBPO+CIqG/J8nmiJp+r9FHrfcMJ4OTzJsyFF6HvqvRFcuwiHtWnhRY7Ym/5NsdRKvfZe8cb1fNYwygG9zOmUaxwU9J6cUT0Uz6XwnmXoTd1ALrYcZ8cU2WVuKRrAJVph5M1yt6GRRjB9ITz60+UWr4pM8/Jppasv2yg==
+  template:
+    metadata:
+      name: dockerhub-config
+      namespace: tekton-pipelines
+    type: kubernetes.io/dockerconfigjson

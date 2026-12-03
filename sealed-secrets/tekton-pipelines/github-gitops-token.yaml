@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: github-gitops-token
+  namespace: tekton-pipelines
+spec:
+  encryptedData:
+    token: AgBJH/CCTGd8DmVeDoDQWZGP0z1OjjFT5DMzfAp64tA/NuES5OHlxNCcBCbIqQKj/47LNQufr/jBjTrX7rAKLRXLu8qVPq4Hb5Vr/88eAjPI9HgzFN+ZIgEpYZBr1gFaxWzNqhJq6GzQCAcmXQgmvR4zthuFqRO+OnGmp0s6tXk6uibJZG02a6KgPZaLM7Xbakmxvqg3GNVp3UR+WS6/swra6g4PBkkxSMkYmB9WFYtV6DdrpERNvWV386Peein2T1zI9OKCiL7aMUOvE1lLJi4TMy89JlpdjUVCrW0+qp72dBksHCZ08ElBpJwNTDfa95WEyRGeGnkOvdLyiqRyc9MmpmYwpiZjeJM0IZLYHJBAEtcNcuC5qdyq5sQG2Ba9y6PY6kFzWPZobhuI0ZT8czD5C5XwhdN5vagaDUBcBQoCLuC960V3fblm/5RbQVbhhqnOoe/y4KJTPVR+Xrd/Itz8b7WzVsD+t/yKtAhjUT1sd0ILKb5FwPskbRbIjwLqX0RmfOh4OQuodpfP2zJUPlMFRKjHnfbdRinpn/20cYsX8JJTbrqMRLgszgc2FX8Z9p4m0VQw+/jhhhhWiEdZc8zAkLwrs0bsql8pLG14qiZXic46c+xGvRrZbKcYOOZ6RnMajoPfHD3o0pmqi88yu7CQ/Yrn8FMpTnv+q54+9MTAqedvUsx1hjV6ozqP5rxxv/sS6DTvKQxTcI3gmM5I62oyRhgMgixvAeX48jvteVLHFEKTf4/O1wVFRRDZ6Ko4MR4TKRRsTF2OCACvs4VEsHcTLDdu0QLpiKZmqPHnFOkDpByyd3eU7M0A6dlylL4=
+  template:
+    metadata:
+      name: github-gitops-token
+      namespace: tekton-pipelines
