@@ -43,15 +43,31 @@ solo fija las contraseñas en el primer arranque.
 kubectl create secret generic dockerhub-config -n tekton-pipelines \
   --type=kubernetes.io/dockerconfigjson \
   --from-file=.dockerconfigjson=$HOME/.docker/config.json --dry-run=client -o yaml \
-| kubeseal --format yaml > sealed-secrets/tekton-pipelines/dockerhub-config.yaml
+| kubeseal --cert sealed-secrets/pub-cert.pem --format yaml > sealed-secrets/tekton-pipelines/dockerhub-config.yaml
 
 kubectl create secret generic github-gitops-token -n tekton-pipelines \
   --from-literal=token='<PAT con escritura SOLO en pollos-gitops>' --dry-run=client -o yaml \
-| kubeseal --format yaml > sealed-secrets/tekton-pipelines/github-gitops-token.yaml
+| kubeseal --cert sealed-secrets/pub-cert.pem --format yaml > sealed-secrets/tekton-pipelines/github-gitops-token.yaml
 
 kubectl create secret generic github-webhook-secret -n tekton-pipelines \
   --from-literal=secretToken='<secreto del webhook>' --dry-run=client -o yaml \
-| kubeseal --format yaml > sealed-secrets/tekton-pipelines/github-webhook-secret.yaml
+| kubeseal --cert sealed-secrets/pub-cert.pem --format yaml > sealed-secrets/tekton-pipelines/github-webhook-secret.yaml
+```
+
+Para cifrar **sin acceso al clúster** se usa `pub-cert.pem`, el certificado
+público del controller. Es seguro subirlo: solo sirve para cifrar y no permite
+descifrar nada. Hace falta `kubeseal` 0.41.2; `kubectl create ... --dry-run=client`
+funciona sin clúster. Si el controller cambia de llave, se actualiza con
+`kubeseal --controller-namespace kube-system --controller-name sealed-secrets-controller --fetch-cert > sealed-secrets/pub-cert.pem`.
+
+## Secrets de monitoring (Rol C)
+
+El script pide el token del bot y la contraseña de Grafana sin mostrarlos en
+pantalla y escribe solo los SealedSecret:
+
+```bash
+ssh -t root@<IP_MASTER> "bash /root/pollos-gitops/sealed-secrets/generar-secretos-monitoring.sh"
+scp 'root@<IP_MASTER>:/root/pollos-gitops/sealed-secrets/monitoring/*.yaml' sealed-secrets/monitoring/
 ```
 
 ## Respaldo de la llave del controller
