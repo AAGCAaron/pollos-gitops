@@ -6,7 +6,7 @@
 # Grafana (grafana.pollos.<IP>.nip.io) lo publica el Rol C desde los values de
 # kube-prometheus-stack. Argo CD y Tekton Dashboard: infra/ingress-plataforma/.
 #
-# PENDIENTE: REEMPLAZAR_IP (IP del nodo con el Ingress controller). Debe ser la
+# IP: k8s-worker1 (red host-only; ingress-nginx usa hostPort 80 en cada worker). Debe ser la
 # misma que STORE_CORS / ADMIN_CORS de tienda/svc-tienda/kustomization.yaml.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -22,7 +22,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: pollos.REEMPLAZAR_IP.nip.io
+    - host: pollos.192.168.56.101.nip.io
       http:
         paths:
           - path: /
@@ -32,7 +32,7 @@ spec:
                 name: frontend
                 port:
                   name: http
-    - host: admin.pollos.REEMPLAZAR_IP.nip.io
+    - host: admin.pollos.192.168.56.101.nip.io
       http:
         paths:
           - path: /

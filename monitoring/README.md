@@ -21,7 +21,6 @@ Pods de tienda ──/metrics──────────► Prometheus ──
 | `values/tempo.yaml` | Tempo monolítico, 5 Gi, retención 72h, metrics-generator → Prometheus | App `tempo` (chart 1.24.4) |
 | `values/alloy.yaml` | Alloy DaemonSet: logs → Loki y OTLP → Tempo | App `alloy` (chart 1.16.0) |
 | `servicemonitors/` | 4 ServiceMonitors (frontend, svc-tienda, svc-cocina, svc-lealtad) | App `monitoring-config` |
-| `scrapeconfig-nfs.yaml` | Scrape del node_exporter de la VM NFS | App `monitoring-config` |
 | `prometheusrules/alertas-pollos.yaml` | Las 6 alertas obligatorias, más sus pruebas en `tests/` | App `monitoring-config` |
 | `alertmanagerconfig/telegram.yaml` | Ruta y receptor de Telegram | App `monitoring-config` |
 | `dashboards/*.json` | Infraestructura, Aplicación y Negocio (ConfigMaps con `grafana_dashboard: "1"`) | App `monitoring-config` |
@@ -85,8 +84,6 @@ Estos SealedSecrets van en la wave `-2` junto con el resto de `sealed-secrets/` 
 
 | Placeholder | Archivo | Valor |
 |---|---|---|
-| `REEMPLAZAR_IP` | `values/kube-prometheus-stack.yaml` | IP del nodo Ingress (`grafana.pollos.<IP>.nip.io`) |
-| `REEMPLAZAR_IP_NFS` | `scrapeconfig-nfs.yaml` | IP de la VM NFS (puerto 9100 de node_exporter 1.8) |
 | `REEMPLAZAR_PUBLISHABLE_KEY` | `tienda/jobs/k6/kustomization.yaml` | La key que imprime el Job `medusa-seed` |
 
 ---
@@ -136,7 +133,7 @@ Ojo con `values/alloy.yaml`: el chart pasa la config por `tpl` de Helm. Cualquie
 ```bash
 kubectl get pvc -n monitoring                        # prometheus 10Gi, grafana 2Gi, alertmanager 1Gi, loki 10Gi, tempo 5Gi → Bound
 kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090
-#   http://localhost:9090/targets → serviceMonitor/monitoring/{frontend,svc-*}, nfs-node-exporter: UP
+#   http://localhost:9090/targets → serviceMonitor/monitoring/{frontend,svc-*} y node-exporter (incluye k8s-master = NFS): UP
 #   http://localhost:9090/alerts  → las 6 alertas cargadas
 ```
 

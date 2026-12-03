@@ -25,8 +25,9 @@ No son parte de GitOps: preparan las máquinas, que no son recursos de Kubernete
   Reconstruir con kubeadm 1.28 costaría una tarde sin ganar nada.
 - **NFS en el master**, no en una VM aparte (no cabe otra VM en 16 GB). **Sin
   node_exporter de systemd**: el DaemonSet de kube-prometheus-stack ya ocupa el
-  9100 del master y mide el disco del export. `REEMPLAZAR_IP_NFS` = IP del master
-  (en `apps/plataforma/nfs-provisioner.yaml` y `monitoring/scrapeconfig-nfs.yaml`).
+  9100 del master y mide el disco del export (el dashboard y `DiscoArriba80` lo
+  ven como `instance="k8s-master"`). Sin IP en Git: `nfs-provisioner` monta
+  `k8s-master`, que cada nodo resuelve por `/etc/hosts`.
 - **IPs estáticas.** Hoy las da el DHCP de VirtualBox; en otra PC pueden cambiar de
   orden y el master deja de ser alcanzable en la IP de sus certificados.
 - **Tercer nodo = clon del worker 1**: ya trae containerd, kubelet 1.31 y las imágenes.
@@ -127,8 +128,8 @@ Apaga (`poweroff`: primero el worker, al final el master) y exporta el `.ova`.
 ### Fase 3 — Argo CD
 
 Sigue el [arranque del clúster](../../README.md#arranque-del-clúster-una-sola-vez):
-llenar `REEMPLAZAR_IP_NFS` con la IP del master, decidir el Ingress controller
-(`verificar.sh` avisa si falta), instalar Argo CD y aplicar `apps/root.yaml`.
+el NFS ya apunta a `k8s-master` e `ingress-nginx` ya está en `apps/plataforma/`;
+falta instalar Argo CD y aplicar `apps/root.yaml`.
 
 ## Si algo sale mal
 

@@ -13,7 +13,6 @@ resources:
   - servicemonitors/svc-tienda.yaml
   - servicemonitors/svc-cocina.yaml
   - servicemonitors/svc-lealtad.yaml
-  - scrapeconfig-nfs.yaml
   - prometheusrules/alertas-pollos.yaml
   - alertmanagerconfig/telegram.yaml
 

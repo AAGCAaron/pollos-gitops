@@ -5,10 +5,9 @@
 #
 # node_exporter: NO se instala aquí. El DaemonSet de kube-prometheus-stack ya
 # corre node-exporter en el master (puerto 9100) y mide el mismo disco del
-# export; un node_exporter de systemd chocaría en ese puerto. El ScrapeConfig
-# monitoring/scrapeconfig-nfs.yaml apunta a MASTER_IP:9100 y lo etiqueta
-# instance="nfs-server". (Si algún día el NFS va en una VM aparte, usa
-# infra/nfs/README.md §2.)
+# export; un node_exporter de systemd chocaría en ese puerto. El dashboard de
+# infraestructura y DiscoArriba80 usan ese node-exporter (instance="k8s-master").
+# (Si algún día el NFS va en una VM aparte, usa infra/nfs/README.md §2.)
 #
 # Uso, en el master: ./master-nfs.sh
 set -euo pipefail
@@ -34,5 +33,5 @@ fi
 info "Prueba"
 showmount -e "$MASTER_IP" | sed 's/^/      /'
 echo
-echo "En pollos-gitops, REEMPLAZAR_IP_NFS = $MASTER_IP en:"
-echo "  apps/plataforma/nfs-provisioner.yaml  y  monitoring/scrapeconfig-nfs.yaml"
+echo "nfs-provisioner usa el hostname k8s-master (apps/plataforma/nfs-provisioner.yaml):"
+echo "  cada nodo debe resolverlo en /etc/hosts (nodo-ip-estatica.sh)."

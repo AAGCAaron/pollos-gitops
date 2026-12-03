@@ -294,7 +294,7 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "Servidor NFS",
+      "title": "Servidor NFS (k8s-master)",
       "gridPos": {
         "x": 16,
         "y": 1,
@@ -311,7 +311,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job=\"nfs-node-exporter\"}",
+          "expr": "up{job=\"node-exporter\",instance=\"k8s-master\"}",
           "legendFormat": "",
           "refId": "A"
         }
@@ -645,7 +645,7 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Red del servidor NFS",
+      "title": "Red del servidor NFS (k8s-master)",
       "gridPos": {
         "x": 0,
         "y": 14,
@@ -662,7 +662,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(node_network_receive_bytes_total{instance=\"nfs-server\",device!=\"lo\"}[5m]))",
+          "expr": "sum(rate(node_network_receive_bytes_total{instance=\"k8s-master\",device!=\"lo\"}[5m]))",
           "legendFormat": "recibido",
           "refId": "A"
         },
@@ -671,7 +671,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(node_network_transmit_bytes_total{instance=\"nfs-server\",device!=\"lo\"}[5m]))",
+          "expr": "sum(rate(node_network_transmit_bytes_total{instance=\"k8s-master\",device!=\"lo\"}[5m]))",
           "legendFormat": "enviado",
           "refId": "B"
         }

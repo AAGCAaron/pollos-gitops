@@ -2,7 +2,8 @@
 
 La VM NFS da almacenamiento a la StorageClass `nfs-client` (la instala Argo CD
 desde `apps/plataforma/nfs-provisioner.yaml`) y expone `node_exporter` 1.8 para
-la alerta `DiscoArriba80` (la scrapea el Rol C con `monitoring/scrapeconfig-nfs.yaml`).
+la alerta `DiscoArriba80` (habría que agregar un `ScrapeConfig` en `monitoring/`;
+se quitó porque hoy el NFS vive en el master y su node-exporter ya se mide).
 
 > **Si el NFS vive en el master** (plan actual en la PC de 16 GB): usa
 > [`infra/cluster/master-nfs.sh`](../cluster/README.md) y **no** instales el
@@ -71,7 +72,7 @@ curl -s localhost:9100/metrics | grep node_filesystem_avail_bytes | head -3
 
 | Dato | Dónde se usa |
 |---|---|
-| IP de la VM NFS | `apps/plataforma/nfs-provisioner.yaml` (`REEMPLAZAR_IP_NFS`) y Rol C: `monitoring/scrapeconfig-nfs.yaml` |
+| Hostname o IP de la VM NFS | `apps/plataforma/nfs-provisioner.yaml` (`nfs.server`) y un `ScrapeConfig` nuevo en `monitoring/` |
 | Ruta del export | `apps/plataforma/nfs-provisioner.yaml` (`/srv/nfs/k8s-storage`) |
 
 ## 4. Si el clúster ya tiene otra StorageClass default

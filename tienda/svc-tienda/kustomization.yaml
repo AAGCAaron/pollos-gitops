@@ -37,9 +37,9 @@ configMapGenerator:
       - REDIS_URL=redis://redis.tienda:6379
       # Esquema propio en la base "pollos" (el usuario medusa solo puede usar este).
       - DATABASE_SCHEMA=medusa
-      - STORE_CORS=http://pollos.REEMPLAZAR_IP.nip.io
-      - ADMIN_CORS=http://admin.pollos.REEMPLAZAR_IP.nip.io
-      - AUTH_CORS=http://pollos.REEMPLAZAR_IP.nip.io,http://admin.pollos.REEMPLAZAR_IP.nip.io
+      - STORE_CORS=http://pollos.192.168.56.101.nip.io
+      - ADMIN_CORS=http://admin.pollos.192.168.56.101.nip.io
+      - AUTH_CORS=http://pollos.192.168.56.101.nip.io,http://admin.pollos.192.168.56.101.nip.io
       # Fan-out asíncrono del subscriber order.placed.
       - COCINA_URL=http://svc-cocina.tienda:3000
       - LEALTAD_URL=http://svc-lealtad.tienda:3000

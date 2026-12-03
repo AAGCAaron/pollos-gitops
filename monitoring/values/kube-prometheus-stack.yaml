@@ -5,7 +5,7 @@
 #   - grafana-admin  (keys: admin-user, admin-password)
 #   - telegram-bot   (key: token)  -> lo usa monitoring/alertmanagerconfig/
 #
-# Valores pendientes: REEMPLAZAR_IP (IP del nodo Ingress para nip.io).
+# nip.io apunta a k8s-worker1 (ingress-nginx con hostPort en cada worker).
 
 fullnameOverride: kube-prometheus-stack
 
@@ -115,10 +115,10 @@ grafana:
     enabled: true
     ingressClassName: nginx
     hosts:
-      - grafana.pollos.REEMPLAZAR_IP.nip.io
+      - grafana.pollos.192.168.56.101.nip.io
   grafana.ini:
     server:
-      root_url: http://grafana.pollos.REEMPLAZAR_IP.nip.io
+      root_url: http://grafana.pollos.192.168.56.101.nip.io
     analytics:
       check_for_updates: false
       reporting_enabled: false
@@ -204,8 +204,8 @@ prometheus-node-exporter:
   prometheus:
     monitor:
       # instance = nombre del nodo (no IP:9100) para que DiscoArriba80 y el
-      # dashboard de infraestructura muestren nombres legibles, igual que el
-      # "nfs-server" del ScrapeConfig.
+      # dashboard de infraestructura muestren nombres legibles. El servidor NFS
+      # es el master: sus paneles filtran instance="k8s-master".
       relabelings:
         - sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: instance
