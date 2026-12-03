@@ -1,4 +1,4 @@
-# Tekton Pipelines v0.62.9 (LTS), Triggers v0.29.2 y Dashboard v0.49.0.
+# Tekton Pipelines v0.62.9 (LTS), Triggers v0.29.2 y Dashboard v0.51.0.
 # Las definiciones de CI (pollos-app/tekton/) son del Rol A.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
