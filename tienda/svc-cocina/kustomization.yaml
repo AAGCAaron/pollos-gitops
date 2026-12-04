@@ -26,7 +26,7 @@ configMapGenerator:
       - PORT=3000
       - DATABASE_SCHEMA=cocina
       # Demo 3: "0.3" = 30 % de 500 en GET /comandas/:orderId. Normal: "0".
-      - CHAOS_ERROR_RATE=0.3
+      - CHAOS_ERROR_RATE=0
       # Plan B de la Demo 3: "true" = falla fatal al arrancar. Normal: "false".
       - CRASH_ON_START=false
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring:4318
