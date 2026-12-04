@@ -24,7 +24,7 @@ configMapGenerator:
       - SHIPPING_OPTION=Para llevar
       # No es secreto (va al navegador). La imprime el Job medusa-seed;
       # debe coincidir con MEDUSA_PUBLISHABLE_KEY del ConfigMap del frontend.
-      - PUBLISHABLE_KEY=REEMPLAZAR_PUBLISHABLE_KEY
+      - PUBLISHABLE_KEY=pk_779b1a348dadd2fefd5eb268a81e3843b8eb9fda3e8d15793dc9c1effd420581
 
 labels:
   - pairs:

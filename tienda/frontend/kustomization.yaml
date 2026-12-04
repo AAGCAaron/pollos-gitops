@@ -27,7 +27,7 @@ configMapGenerator:
       - MEDUSA_BACKEND_URL=http://svc-tienda.tienda:9000
       # No es secreto (va al navegador). La imprime el Job medusa-seed una vez;
       # debe ser igual a PUBLISHABLE_KEY de tienda/jobs/k6 (Rol C).
-      - MEDUSA_PUBLISHABLE_KEY=REEMPLAZAR_PUBLISHABLE_KEY
+      - MEDUSA_PUBLISHABLE_KEY=pk_779b1a348dadd2fefd5eb268a81e3843b8eb9fda3e8d15793dc9c1effd420581
       - COCINA_URL=http://svc-cocina.tienda:3000
       - BASE_URL=http://pollos.192.168.56.101.nip.io
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring:4318

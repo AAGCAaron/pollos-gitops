@@ -80,11 +80,10 @@ kubectl create secret generic grafana-admin -n monitoring \
 
 Estos SealedSecrets van en la wave `-2` junto con el resto de `sealed-secrets/` (Rol B), antes de `kube-prometheus-stack`.
 
-## Datos pendientes de llenar
+## Datos ya llenos
 
-| Placeholder | Archivo | Valor |
-|---|---|---|
-| `REEMPLAZAR_PUBLISHABLE_KEY` | `tienda/jobs/k6/kustomization.yaml` | La key que imprime el Job `medusa-seed` |
+`PUBLISHABLE_KEY` de `tienda/jobs/k6/kustomization.yaml` es la que imprimió el Job `medusa-seed`
+(la misma que `MEDUSA_PUBLISHABLE_KEY` del frontend).
 
 ---
 
