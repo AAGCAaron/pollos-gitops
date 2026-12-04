@@ -25,13 +25,17 @@ tempo:
         processors:
           - service-graphs
           - span-metrics
+  # 1.5Gi y no 1Gi: tras una carga alta (HPA con k6) Alloy reenvía de golpe las
+  # trazas que tenía en cola cuando Tempo reinicia, y con el metrics-generator
+  # activo el pico pasaba de 1Gi (OOMKilled en bucle, 2026-12-04). Sin carga
+  # usa ~350Mi; el worker2 tiene margen (61 % de memoria en requests).
   resources:
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 384Mi
     limits:
       cpu: "1"
-      memory: 1Gi
+      memory: 1536Mi
 
 persistence:
   enabled: true
