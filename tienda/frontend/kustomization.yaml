@@ -37,7 +37,7 @@ configMapGenerator:
 images:
   - name: pollos-frontend
     newName: docker.io/agcaaron/pollos-frontend
-    newTag: 6c6410607b714ca997301f2d192972366d478053
+    newTag: 581d5f4f18af986ebc8f6b1ddfc8f9274bb7cd04
 
 labels:
   - pairs:
