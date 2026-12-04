@@ -242,7 +242,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_requests_total{service=\"svc-tienda\", route=~\"/store/carts/:id/complete\", status!~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"svc-tienda\", route=~\"/store/carts/:id/complete\"}[5m]))",
+          "expr": "sum(rate(http_requests_total{service=\"svc-tienda\", route=~\"/store/carts/:cart/complete\", status!~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"svc-tienda\", route=~\"/store/carts/:cart/complete\"}[5m]))",
           "legendFormat": "",
           "refId": "A"
         }
