@@ -32,7 +32,7 @@ configMapGenerator:
 images:
   - name: pollos-svc-lealtad
     newName: docker.io/agcaaron/pollos-svc-lealtad
-    newTag: 3f03731ebc01fe3e8eb795d8a1df1a5533ba9264
+    newTag: 2bceb601b16df3848cd23166117a96e884e0dd09
 
 labels:
   - pairs:
