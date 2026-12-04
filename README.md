@@ -83,9 +83,8 @@ reintenta el sync (`retry`) hasta que todo queda `Synced/Healthy`.
 | Marcador | Archivos | Valor |
 |---|---|---|
 | `REEMPLAZAR_SHA` | `tienda/*/kustomization.yaml` | Lo escribe Tekton en el primer build |
-| `REEMPLAZAR_PUBLISHABLE_KEY` | `tienda/frontend/kustomization.yaml` | La imprime el Job `medusa-seed` |
 
-Ya llenos: las imágenes apuntan a `docker.io/agcaaron/pollos-<servicio>`, el canal
+Ya llenos: la Publishable Key (del Job `medusa-seed`), las imágenes apuntan a `docker.io/agcaaron/pollos-<servicio>`, el canal
 de smee.io de Argo CD, el NFS usa el hostname `k8s-master` (sin IP en Git) y `nip.io` apunta a
 `k8s-worker1` (`192.168.56.101`, red host-only de VirtualBox) en `tienda/ingress.yaml`,
 los CORS de `svc-tienda`, `BASE_URL` del frontend, `infra/ingress-plataforma/*` y Grafana.
