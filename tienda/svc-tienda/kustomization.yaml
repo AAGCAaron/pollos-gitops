@@ -51,7 +51,7 @@ images:
   - name: pollos-svc-tienda
     newName: docker.io/agcaaron/pollos-svc-tienda
     # Lo reemplaza Tekton con el SHA del commit en el primer build.
-    newTag: 62a1b70696cb1c04a0bc1161a026667d443cb5e6
+    newTag: 3a0ba5da2773ce4b44a16eb408d3defefc7df4e8
 
 labels:
   - pairs:
