@@ -54,11 +54,21 @@ spec:
             limits:
               cpu: 250m
               memory: 256Mi
+          # Tras un arranque en frío del clúster todos los pods compiten por CPU y,
+          # con el límite de 250m, cargar OTel puede tardar más de 35 s: sin esta
+          # sonda la liveness los mataba en bucle (exit 137, CrashLoopBackOff).
+          # Da hasta 3 min para el primer /health; la liveness cuenta después.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
           livenessProbe:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
