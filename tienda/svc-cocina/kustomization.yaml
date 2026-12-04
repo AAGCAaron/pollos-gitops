@@ -35,7 +35,7 @@ configMapGenerator:
 images:
   - name: pollos-svc-cocina
     newName: docker.io/agcaaron/pollos-svc-cocina
-    newTag: 3a7b2cee516b3d21d0aa1331192e897f70333223
+    newTag: 2bceb601b16df3848cd23166117a96e884e0dd09
 
 labels:
   - pairs:
